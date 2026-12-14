@@ -53,4 +53,4 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 - A live deployment is required (Phase 7).
 
 ## Current status
-Phase: 3 (Code graph and retrieval). Phase 2 done.
+Phase: 4 (Read-only agent). Phases 2 and 3 done.

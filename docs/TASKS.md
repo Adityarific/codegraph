@@ -25,7 +25,7 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 - [x] Embed code chunks and summaries into Qdrant (`nomic-embed-text`, 768 dimensions) (991 points, one per function, 37 s)
 - [x] Build three retrievers: keyword, vector, hybrid (vector then graph expansion) (`src/mcp_servers/codegraph/retrieve.py`; test code left out by default)
 - [x] Expose `find_symbol`, `get_callers`, `impact_analysis`, `semantic_search` as the CodeGraph MCP server (`src/mcp_servers/codegraph/server.py`, checked over stdio on requests)
-- [ ] Write the first 10 benchmark questions with hand-checked answers
+- [x] Write the first 10 benchmark questions with hand-checked answers (`eval/questions/benchmark.toml`; 2 marked hard)
 
 ## Phase 4: Read-only agent
 

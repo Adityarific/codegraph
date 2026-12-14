@@ -252,3 +252,16 @@
 
 **Next**
 - First 10 benchmark questions with hand-checked answers
+
+## 2026-12-14: First 10 benchmark questions -- Phase 3 complete
+
+**Done**
+- `eval/questions/benchmark.toml`: 10 questions over the three repos, kinds locate (3), callers, impact, explain (3), tests, history. Each has a hand-checked answer with file and line, the function ids a correct answer must cite, key lines, and commits for the history question.
+- Every answer was checked by reading the source at the pinned commit (e.g. `should_strip_auth` rules, the four callers of `extract_cookies_to_jar` at their exact lines)
+- Two marked hard: q05 (retries: no retriever finds `HTTPAdapter.__init__`), q09 (tests of `TimestampSigner.unsign`: the graph has no edge, calls on a fixture variable)
+- `eval/benchmark.py` loads and checks the file; an integration test confirms every cited function, line and commit exists
+- Phase 3 is done: graph, history, summaries, embeddings, three retrievers, MCP server, benchmark
+
+**Next (Phase 4)**
+- GitHub read tools need a GitHub token (user)
+- Agent on gemma4:e2b can start without it, using the CodeGraph MCP server

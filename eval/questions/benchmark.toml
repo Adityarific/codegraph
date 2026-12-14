@@ -1,0 +1,194 @@
+# CodeGraph benchmark questions, answers checked by hand against the source at the
+# pinned commits in eval/repos.toml (2026-12-14).
+#
+# must_cite: function ids a correct answer must cite
+# lines:     key lines ("path:line") the answer should point to
+# commits:   commit hashes, for history questions
+# hard:      true when the graph or the search is known to struggle; `note` says why
+
+[[question]]
+id = "q01"
+repo = "psf/requests"
+kind = "locate"
+question = "Where are the cookies from a response saved into the session's cookie jar?"
+answer = """
+extract_cookies_to_jar (src/requests/cookies.py:135) copies the cookies from a raw
+response into a jar. Session.send calls it to save response cookies into the session
+(src/requests/sessions.py:797 for redirect history, :799 for the final response), and
+HTTPAdapter.build_response calls it to fill response.cookies (src/requests/adapters.py:395).
+"""
+must_cite = [
+    "src/requests/cookies.py::extract_cookies_to_jar",
+    "src/requests/sessions.py::Session.send",
+]
+lines = ["src/requests/cookies.py:135", "src/requests/sessions.py:799", "src/requests/adapters.py:395"]
+
+[[question]]
+id = "q02"
+repo = "psf/requests"
+kind = "callers"
+question = "Which functions call extract_cookies_to_jar?"
+answer = """
+Four functions: HTTPAdapter.build_response (src/requests/adapters.py:395),
+HTTPDigestAuth.handle_401 (src/requests/auth.py:304),
+SessionRedirectMixin.resolve_redirects (src/requests/sessions.py:267 and :303) and
+Session.send (src/requests/sessions.py:797 and :799).
+"""
+must_cite = [
+    "src/requests/adapters.py::HTTPAdapter.build_response",
+    "src/requests/auth.py::HTTPDigestAuth.handle_401",
+    "src/requests/sessions.py::SessionRedirectMixin.resolve_redirects",
+    "src/requests/sessions.py::Session.send",
+]
+lines = ["src/requests/adapters.py:395", "src/requests/auth.py:304", "src/requests/sessions.py:267", "src/requests/sessions.py:303", "src/requests/sessions.py:797"]
+
+[[question]]
+id = "q03"
+repo = "psf/requests"
+kind = "impact"
+question = "What could break if get_netrc_auth in utils.py changes?"
+answer = """
+Direct callers: SessionRedirectMixin.rebuild_auth (src/requests/sessions.py:330) and
+Session.prepare_request (src/requests/sessions.py:538). Through them: resolve_redirects
+and Session.request, and so every request method (Session.get, post, put, patch, delete,
+head, options). Tests that call it: TestGetNetrcAuth.test_works,
+test_not_vulnerable_to_bad_url_parsing and test_empty_default_credentials_ignored in
+tests/test_utils.py.
+"""
+must_cite = [
+    "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth",
+    "src/requests/sessions.py::Session.prepare_request",
+    "src/requests/sessions.py::Session.request",
+    "tests/test_utils.py::TestGetNetrcAuth.test_works",
+]
+lines = ["src/requests/sessions.py:330", "src/requests/sessions.py:538"]
+
+[[question]]
+id = "q04"
+repo = "psf/requests"
+kind = "explain"
+question = "When does requests remove the Authorization header while following a redirect?"
+answer = """
+SessionRedirectMixin.rebuild_auth deletes the Authorization header
+(src/requests/sessions.py:324-327) when should_strip_auth(old_url, new_url) says so
+(src/requests/sessions.py:154). It is removed when the host changes. On the same host
+it is kept for an http to https upgrade on the default ports (80 to 443), and when
+neither the scheme changes nor a non-default port is used; otherwise a changed port or
+scheme removes it. Then rebuild_auth adds netrc credentials for the new host if there
+are any (src/requests/sessions.py:330).
+"""
+must_cite = [
+    "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth",
+    "src/requests/sessions.py::SessionRedirectMixin.should_strip_auth",
+]
+lines = ["src/requests/sessions.py:324", "src/requests/sessions.py:154"]
+
+[[question]]
+id = "q05"
+repo = "psf/requests"
+kind = "locate"
+question = "Where does requests decide how many times a failed connection is retried?"
+answer = """
+HTTPAdapter.__init__ takes max_retries and turns it into a urllib3 Retry object
+(src/requests/adapters.py:208-211); the default is Retry(0, read=False), so no retries.
+HTTPAdapter.send passes it to urllib3 as retries=self.max_retries
+(src/requests/adapters.py:705).
+"""
+must_cite = [
+    "src/requests/adapters.py::HTTPAdapter.__init__",
+    "src/requests/adapters.py::HTTPAdapter.send",
+]
+lines = ["src/requests/adapters.py:208", "src/requests/adapters.py:705"]
+hard = true
+note = "Keyword, vector and hybrid search all missed this on 2026-12-14: the word 'retry' is not in the names or summaries of these functions."
+
+[[question]]
+id = "q06"
+repo = "theskumar/python-dotenv"
+kind = "explain"
+question = "How does python-dotenv expand references like ${HOME} inside values?"
+answer = """
+DotEnv.dict calls resolve_variables when interpolate is on (src/dotenv/main.py:86-88).
+resolve_variables (src/dotenv/main.py:333) splits each value into atoms with
+parse_variables (src/dotenv/variables.py:70) and joins atom.resolve(env). Values
+defined earlier in the file and os.environ are looked up; with override=True the file's
+values win over os.environ, otherwise os.environ wins.
+"""
+must_cite = [
+    "src/dotenv/main.py::resolve_variables",
+    "src/dotenv/variables.py::parse_variables",
+    "src/dotenv/main.py::DotEnv.dict",
+]
+lines = ["src/dotenv/main.py:333", "src/dotenv/variables.py:70", "src/dotenv/main.py:86"]
+
+[[question]]
+id = "q07"
+repo = "psf/requests"
+kind = "history"
+question = "Which three commits most recently changed src/requests/sessions.py?"
+answer = """
+661970d1 (2026-06-08) "Disable commonly ignored Pyright linting rules (#7497)",
+cd90742e (2026-05-18) "docs: indent continuation line in Session.get :param params: (#7460)",
+e511bc72 (2026-05-13) "Fix mutability issues with headers input types (#7431)".
+"""
+commits = [
+    "661970d171d9c3e12e4c789c4768db647d8c4da0",
+    "cd90742ed94d901759e26766197d0ce7c7bd9c8e",
+    "e511bc72777a94c45d004e010c597925092e1efe",
+]
+
+[[question]]
+id = "q08"
+repo = "pallets/itsdangerous"
+kind = "locate"
+question = "Where is it checked that a timestamped signature has not expired?"
+answer = """
+TimestampSigner.unsign (src/itsdangerous/timed.py:72) raises SignatureExpired when the
+age is greater than max_age (src/itsdangerous/timed.py:141) or below zero, meaning a
+timestamp in the future (src/itsdangerous/timed.py:148). TimestampSigner.validate
+(src/itsdangerous/timed.py:160) calls unsign and returns True or False.
+"""
+must_cite = [
+    "src/itsdangerous/timed.py::TimestampSigner.unsign",
+    "src/itsdangerous/timed.py::TimestampSigner.validate",
+]
+lines = ["src/itsdangerous/timed.py:141", "src/itsdangerous/timed.py:148"]
+
+[[question]]
+id = "q09"
+repo = "pallets/itsdangerous"
+kind = "tests"
+question = "Which tests exercise TimestampSigner.unsign?"
+answer = """
+The TestTimestampSigner tests in tests/test_itsdangerous/test_timed.py call
+signer.unsign: test_max_age (line 34), test_return_timestamp (45),
+test_timestamp_missing (49), test_malformed_timestamp (59),
+test_malformed_future_timestamp (69), test_future_age (78) and
+test_sig_error_date_signed (87).
+"""
+must_cite = [
+    "tests/test_itsdangerous/test_timed.py::TestTimestampSigner.test_max_age",
+    "tests/test_itsdangerous/test_timed.py::TestTimestampSigner.test_future_age",
+]
+lines = ["tests/test_itsdangerous/test_timed.py:37", "tests/test_itsdangerous/test_timed.py:83"]
+hard = true
+note = "The graph has no TESTS or CALLS edge here: the tests call unsign on a fixture variable (signer.unsign), a known limit of call matching."
+
+[[question]]
+id = "q10"
+repo = "pallets/itsdangerous"
+kind = "explain"
+question = "How does itsdangerous let you rotate secret keys without breaking old signatures?"
+answer = """
+Signer keeps a list of keys, secret_keys (src/itsdangerous/signer.py:143), oldest
+first. New signatures use the newest key: derive_key defaults to secret_keys[-1]
+(src/itsdangerous/signer.py:196). Signer.verify_signature tries every key from newest
+to oldest (src/itsdangerous/signer.py:236), so values signed with an older key still
+verify. Serializer does the same through iter_unsigners (src/itsdangerous/serializer.py:287).
+"""
+must_cite = [
+    "src/itsdangerous/signer.py::Signer.verify_signature",
+    "src/itsdangerous/signer.py::Signer.derive_key",
+    "src/itsdangerous/signer.py::Signer.__init__",
+]
+lines = ["src/itsdangerous/signer.py:143", "src/itsdangerous/signer.py:196", "src/itsdangerous/signer.py:236"]
