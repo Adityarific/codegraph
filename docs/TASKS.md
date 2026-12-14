@@ -12,7 +12,7 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 - [x] Write the graph schema on one page (`docs/schema.md`): nodes File, Function, Class, Test, Commit; relationships CALLS, IMPORTS, TESTS, MODIFIED_IN
 - [x] Neo4j: one Cypher query from Python (needs Docker running)
 - [x] LangGraph: toy graph that pauses with `interrupt()` and resumes *(needs dependency: langgraph)*
-- [ ] FastMCP: one server with a `read_file` tool, called from a LangGraph agent *(needs dependency: fastmcp, langchain)*
+- [x] FastMCP: one server with a `read_file` tool, called from a LangGraph agent *(needs dependency: fastmcp, langchain)*
 
 ## Phase 3: Code graph and retrieval
 

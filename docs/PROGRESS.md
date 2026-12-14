@@ -84,3 +84,19 @@
 
 **Blockers**
 - Waiting on dependency approval for `fastmcp` and `langchain`
+
+## 2026-12-14: FastMCP read_file toy (Phase 2 complete)
+
+**Done**
+- Added dependencies (approved): `langchain` 1.6, `langchain-mcp-adapters` 0.3.2, `fastmcp` 3.4.15. Pinned `fastmcp<4` because fastmcp 4 needs `mcp>=2`, which `langchain-mcp-adapters` does not support yet (`pip check` clean with mcp 1.30)
+- `src/mcp_servers/files_demo/server.py`: FastMCP server with one tool, `read_file`, limited to a root folder; returns numbered lines; refuses absolute paths, `..`, symlinks out of the root, missing files, folders, files over 100 KB, binary files
+- `src/agent/read_file_demo.py`: LangGraph step that starts the server as a subprocess and calls the tool over MCP stdio; refusals arrive as `status="error"` and go to `state["error"]`; the subprocess only gets HOME, LOGNAME, PATH, SHELL, USER (no secrets)
+- 12 tests: 10 for the server (in-memory client), 2 for the full LangGraph -> MCP path
+- Test run: `ruff check .` clean, `pytest` 42 passed, `pytest -m integration` 8 passed
+- Phase 2 tasks all done; CLAUDE.md status moved to Phase 3
+
+**Next**
+- Phase 3: choose 2 or 3 small open-source Python repositories with tests and CI
+
+**Blockers**
+- Repository choice needs a decision (and the teacher question on using open-source repos)

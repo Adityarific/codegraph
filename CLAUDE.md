@@ -39,4 +39,4 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 - At the end of a session, update docs/PROGRESS.md (done, next, blockers) and commit.
 
 ## Current status
-Phase: 2 (Learn the core tools and build a skeleton). Skeleton done.
+Phase: 3 (Code graph and retrieval). Phase 2 done.
