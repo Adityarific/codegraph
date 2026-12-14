@@ -58,7 +58,9 @@ CREATE FULLTEXT INDEX function_text IF NOT EXISTS FOR (n:Function) ON EACH [n.na
 
 Vectors are not in Neo4j: each Function has one point in the Qdrant collection `functions` (768 numbers from `nomic-embed-text`), whose payload repeats the id, path, lines, summary, `is_test` and `in_tests`.
 
-## Example queries (used by the CodeGraph MCP server in Phase 3)
+## Example queries (used by the CodeGraph MCP server)
+
+The server is `src/mcp_servers/codegraph/server.py`; its queries are in `queries.py` and `retrieve.py`. `find_symbol` matches a whole name or the last part of a qualified name (`send` finds `Session.send`). `impact_analysis` uses `min(length(path))` as the distance and splits the result into code and test code (`in_tests`).
 
 Who calls a function (`get_callers`):
 ```cypher

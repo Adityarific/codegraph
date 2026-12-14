@@ -239,3 +239,16 @@
 
 **Next**
 - CodeGraph MCP server: find_symbol, get_callers, impact_analysis, semantic_search
+
+## 2026-12-14: CodeGraph MCP server (Phase 3)
+
+**Done**
+- `src/mcp_servers/codegraph/server.py` (FastMCP, stdio), four read-only tools: `find_symbol`, `get_callers`, `impact_analysis` (1 to 3 calls, nearest first, split into code and tests, at most 50 each plus totals), `semantic_search` (hybrid). Every result has file and line.
+- Every tool refuses an unknown repository (only the repos in eval/repos.toml), an unknown function id, empty or over-long text, and out-of-range depth or limit
+- New queries in `queries.py`: `function_exists`, `find_symbol`, `impact`
+- Shared test fixture: `tests/sample_repo.py` + `services` in conftest.py (sample repo in real Neo4j and Qdrant, fake embedder, cleaned up after)
+- Real check over stdio on requests: callers of `extract_cookies_to_jar` = 6 calls in 4 functions, lines verified in the source (e.g. `sessions.py:797`, `:799`, `adapters.py:395`); impact of `get_netrc_auth` = 11 callers, 3 tests
+- 19 server tests
+
+**Next**
+- First 10 benchmark questions with hand-checked answers

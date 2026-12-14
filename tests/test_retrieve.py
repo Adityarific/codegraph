@@ -1,20 +1,13 @@
 """The three retrievers on a small repo loaded into the real Neo4j and Qdrant.
 
-A fake embedder (word counts) stands in for nomic-embed-text, so results are predictable.
+Uses the sample repo in tests/sample_repo.py (the `services` fixture in conftest.py).
 Run with: pytest -m integration (the escape test runs without services).
 """
 
-import math
-import re
 import uuid
-import zlib
-from textwrap import dedent
 
 import pytest
 
-from src.ingestion.embed import VECTOR_SIZE, embed_rows, ensure_collection, read_functions
-from src.ingestion.load_neo4j import delete_repo, load_repo
-from src.ingestion.summarize import write_summaries
 from src.mcp_servers.codegraph.retrieve import (
     Hit,
     hybrid_search,
@@ -22,98 +15,12 @@ from src.mcp_servers.codegraph.retrieve import (
     lucene_escape,
     vector_search,
 )
-
-FILES = {
-    "pkg/__init__.py": "",
-    "pkg/cookies.py": """
-        def save_cookies(jar, response):
-            return store(jar, response.headers)
-
-        def store(jar, headers):
-            jar.update(headers)
-        """,
-    "pkg/session.py": """
-        from pkg.cookies import save_cookies
-
-        def send(request):
-            response = request()
-            save_cookies({}, response)
-            return response
-        """,
-    "tests/helpers.py": """
-        def fake_cookies():
-            return {}
-        """,
-    "tests/test_cookies.py": """
-        from pkg.cookies import save_cookies
-
-        def test_save_cookies():
-            save_cookies({}, None)
-        """,
-}
-SUMMARIES = {
-    "pkg/cookies.py::save_cookies": "Saves cookies from a response into the jar.",
-    "pkg/cookies.py::store": "Updates the jar with header values.",
-    "pkg/session.py::send": "Sends a request and returns the response.",
-    "tests/test_cookies.py::test_save_cookies": "Checks that cookies are saved.",
-    "tests/helpers.py::fake_cookies": "Builds fake cookies from a response jar.",
-}
-
-
-def fake_embed_one(text: str) -> list[float]:
-    """Count words into 768 buckets, then scale to length 1."""
-    vector = [0.0] * VECTOR_SIZE
-    for word in re.findall(r"[a-z]+", text.lower().removeprefix("search_query: ")):
-        vector[zlib.crc32(word.encode()) % VECTOR_SIZE] += 1.0
-    norm = math.sqrt(sum(x * x for x in vector)) or 1.0
-    return [x / norm for x in vector]
-
-
-def fake_embed(texts):
-    return [fake_embed_one(t) for t in texts]
+from tests.sample_repo import fake_embed_one
 
 
 def test_lucene_escape_makes_special_characters_plain():
     assert lucene_escape('a+b (c) "d" e:f') == 'a\\+b \\(c\\) \\"d\\" e\\:f'
     assert lucene_escape("x && y || !z") == "x \\&\\& y \\|\\| \\!z"
-
-
-@pytest.fixture(scope="module")
-def services(tmp_path_factory):
-    from qdrant_client import QdrantClient
-
-    from src.config import MissingSettingError, load_settings
-    from src.mcp_servers.codegraph.queries import connect
-
-    try:
-        settings = load_settings()
-    except MissingSettingError as error:
-        pytest.skip(str(error))
-    driver = connect(settings)
-    client = QdrantClient(url=settings.qdrant_url, timeout=10)
-    try:
-        driver.verify_connectivity()
-        client.get_collections()
-    except Exception:
-        driver.close()
-        pytest.skip("Neo4j or Qdrant is not running: docker compose up -d")
-
-    root = tmp_path_factory.mktemp("repo")
-    for path, text in FILES.items():
-        file = root / path
-        file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_text(dedent(text))
-    repo = f"test/{uuid.uuid4().hex}"
-    collection = f"test_{uuid.uuid4().hex}"
-    load_repo(driver, repo, root)
-    write_summaries(driver, repo, SUMMARIES)
-    driver.execute_query("CALL db.awaitIndexes(30)")
-    ensure_collection(client, collection)
-    embed_rows(client, collection, repo, root, read_functions(driver, repo), fake_embed)
-    yield driver, client, collection, repo
-    client.delete_collection(collection)
-    delete_repo(driver, repo)
-    driver.close()
 
 
 @pytest.mark.integration

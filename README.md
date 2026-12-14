@@ -39,6 +39,7 @@ docker compose up -d        # Neo4j and Qdrant
 | Load them into Neo4j | `python -m src.ingestion.load_neo4j` |
 | Summarize functions (local Ollama) | `python -m src.ingestion.summarize` |
 | Embed functions into Qdrant | `python -m src.ingestion.embed` |
+| Start the CodeGraph MCP server (stdio) | `python -m src.mcp_servers.codegraph.server` |
 | Make the spot-check sheet | `python -m eval.spot_check` |
 | Benchmark | `python -m eval.run` (later) |
 

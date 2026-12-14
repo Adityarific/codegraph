@@ -36,3 +36,59 @@ def get_callers(driver: Driver, repo: str, function_id: str) -> list[Caller]:
         GET_CALLERS, repo=repo, id=function_id, routing_=RoutingControl.READ
     )
     return [Caller(r["function_id"], r["path"], r["line"]) for r in records]
+
+
+FUNCTION_EXISTS = """
+MATCH (f:Function {repo: $repo, id: $id}) RETURN count(f) > 0 AS found
+"""
+
+
+def function_exists(driver: Driver, repo: str, function_id: str) -> bool:
+    records, _, _ = driver.execute_query(
+        FUNCTION_EXISTS, repo=repo, id=function_id, routing_=RoutingControl.READ
+    )
+    return records[0]["found"]
+
+
+FIND_SYMBOL = """
+CALL () {
+    MATCH (n:Function {repo: $repo}) RETURN n, 'function' AS kind
+    UNION
+    MATCH (n:Class {repo: $repo}) RETURN n, 'class' AS kind
+}
+WITH n, kind WHERE n.name = $name OR n.name ENDS WITH '.' + $name
+RETURN n.id AS id, kind, n.path AS path, n.start_line AS start_line, n.end_line AS end_line
+ORDER BY path, start_line
+LIMIT $limit
+"""
+
+
+def find_symbol(driver: Driver, repo: str, name: str, limit: int = 20) -> list[dict]:
+    """Functions and classes named `name`; `send` also matches `Session.send`."""
+    records, _, _ = driver.execute_query(
+        FIND_SYMBOL, repo=repo, name=name, limit=limit, routing_=RoutingControl.READ
+    )
+    return [record.data() for record in records]
+
+
+# The depth cannot be a Cypher parameter inside *1..n, so there is one query per depth.
+IMPACT = """
+MATCH (f:Function {{repo: $repo, id: $id}})
+MATCH path = (caller:Function)-[:CALLS*1..{depth}]->(f)
+WHERE caller <> f
+WITH caller, min(length(path)) AS distance
+RETURN caller.id AS function_id, caller.path AS path, caller.start_line AS start_line,
+       caller.in_tests AS in_tests, distance
+ORDER BY distance, path, start_line
+"""
+MAX_DEPTH = 3
+
+
+def impact(driver: Driver, repo: str, function_id: str, depth: int = MAX_DEPTH) -> list[dict]:
+    """Every function that reaches `function_id` in 1..depth calls, nearest first."""
+    if not 1 <= depth <= MAX_DEPTH:
+        raise ValueError(f"depth must be 1 to {MAX_DEPTH}")
+    records, _, _ = driver.execute_query(
+        IMPACT.format(depth=depth), repo=repo, id=function_id, routing_=RoutingControl.READ
+    )
+    return [record.data() for record in records]
