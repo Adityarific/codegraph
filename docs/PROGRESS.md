@@ -311,3 +311,18 @@
 
 **Next**
 - GitHub MCP read tools
+
+## 2026-12-14: GitHub read tools in the agent -- Phase 4 complete
+
+**Done**
+- `src/mcp_servers/github/` (client + server): list_workflow_runs (can filter failed runs), get_ci_log (failed jobs, failed steps, log up to the last `##[error]`, masked), list_commits (up to the pinned commit), list_pull_requests. Only repos in eval/repos.toml. The token goes only to api.github.com: log redirects are followed without it (tested with two local servers).
+- Agent: questions naming CI, workflows, pull requests or pipelines are routed to GitHub by rule (the small model's router was unstable on them); commit hashes and run ids count as citations when they appear in a tool result
+- Bug found: Ollama ran the model with 4096 tokens of context, which silently cut the question off on long tool results. Now 16384 (`LLM_CONTEXT`). CI question answered correctly afterwards (`tests/conftest.py:53` checked).
+- Benchmark run 3: 14/27 (run 2: 15/27); q07 history now 3/3; 0 wrong citations; about 20 s per question
+- 256 unit tests pass
+
+**Next (Phase 5)**
+- Fixer step, approval card, approval-gated write tools (needs a test repo the user owns), Docker sandbox, retry loop, audit log
+
+**Blockers**
+- A GitHub repository the user owns for the draft pull requests (Phase 5 write tools)

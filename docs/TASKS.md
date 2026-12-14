@@ -34,7 +34,7 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 - [x] Tracing so every step and tool call can be replayed (LangSmith, project `codegraph`; every trace masked by `src/tracing.py`)
 - [x] FastAPI backend for the agent (`src/api/app.py`: /health, /repos, /ask)
 - [x] Streamlit chat screen: answer, sources, tool steps (`ui/app.py`)
-- [x] Run the 10 benchmark questions and write down every failure and its cause (`eval/results/agent-2026-12-14.md`: 15/27 must-cite items, 0 wrong citations; rerun once GitHub tools exist)
+- [x] Run the 10 benchmark questions and write down every failure and its cause (`eval/results/agent-2026-12-14.md`: 13, 15 and 14 of 27 must-cite items over three runs, 0 wrong citations)
 
 ## Phase 5: Approval flow and sandbox
 

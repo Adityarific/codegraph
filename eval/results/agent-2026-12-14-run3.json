@@ -1,0 +1,211 @@
+[
+  {
+    "id": "q01",
+    "kind": "locate",
+    "hard": false,
+    "route": "code",
+    "seconds": 17.4,
+    "tool_rounds": 0,
+    "answer": "The cookies from a response are saved into a `CookieJar` by the function `extract_cookies_to_jar` in `src/requests/cookies.py`.\n\nThis function extracts cookies from a response object and populates a provided `CookieJar` (src/requests/cookies.py::extract_cookies_to_jar:135-150). This function is called by:\n*   `HTTPAdapter.build_response` in `src/requests/adapters.py` (src/requests/adapters.py::HTTPAdapter.build_response:365-401).\n*   `HTTPDigestAuth.handle_401` in `src/requests/auth.py` (src/requests/auth.py::HTTPDigestAuth.handle_401:273-319).\n*   `SessionRedirectMixin.resolve_redirects` in `src/requests/sessions.py` (src/requests/sessions.py::SessionRedirectMixin.resolve_redirects:186-307).\n*   `Session.send` in `src/requests/sessions.py` (src/requests/sessions.py::Session.send:752-829).",
+    "citations": [
+      "src/requests/cookies.py:135-150",
+      "src/requests/adapters.py:365-401",
+      "src/requests/auth.py:273-319",
+      "src/requests/sessions.py:186-307",
+      "src/requests/sessions.py:752-829"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [
+      "src/requests/cookies.py::extract_cookies_to_jar",
+      "src/requests/sessions.py::Session.send"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "id": "q02",
+    "kind": "callers",
+    "hard": false,
+    "route": "code",
+    "seconds": 19.1,
+    "tool_rounds": 1,
+    "answer": "The functions that call `extract_cookies_to_jar` are:\n\n*   `src/requests/adapters.py::HTTPAdapter.build_response` at line 395\n*   `src/requests/auth.py::HTTPDigestAuth.handle_401` at line 304\n*   `src/requests/sessions.py::SessionRedirectMixin.resolve_redirects` at line 267\n*   `src/requests/sessions.py::SessionRedirectMixin.resolve_redirects` at line 303\n*   `src/requests/sessions.py::Session.send` at line 797\n*   `src/requests/sessions.py::Session.send` at line 799",
+    "citations": [
+      "src/requests/adapters.py:395",
+      "src/requests/auth.py:304",
+      "src/requests/sessions.py:267",
+      "src/requests/sessions.py:303",
+      "src/requests/sessions.py:797",
+      "src/requests/sessions.py:799"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [
+      "src/requests/adapters.py::HTTPAdapter.build_response",
+      "src/requests/auth.py::HTTPDigestAuth.handle_401",
+      "src/requests/sessions.py::SessionRedirectMixin.resolve_redirects",
+      "src/requests/sessions.py::Session.send"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "id": "q03",
+    "kind": "impact",
+    "hard": false,
+    "route": "code",
+    "seconds": 25.2,
+    "tool_rounds": 0,
+    "answer": "If `get_netrc_auth` in `utils.py` changes, the following functions might be affected:\n\n*   `Session.prepare_request` in `sessions.py` calls `src/requests/utils.py::get_netrc_auth` at line 511 to construct a `PreparedRequest` by merging settings, including authentication.\n*   `SessionRedirectMixin.rebuild_auth` in `sessions.py` calls `src/requests/utils.py::get_netrc_auth` at line 332 to reapply authentication if available from a `.netrc` file during a redirect.\n*   Tests for `get_netrc_auth` in `tests/test_utils.py` will need to be updated, specifically:\n    *   `TestGetNetrcAuth.test_works` which tests the function at lines 157-163.\n    *   `TestGetNetrcAuth.test_not_vulnerable_to_bad_url_parsing` which tests the function at lines 165-171.\n    *   `TestGetNetrcAuth.test_empty_default_credentials_ignored` which tests the function at lines 173-181.",
+    "citations": [
+      "src/requests/utils.py:511",
+      "src/requests/utils.py:332"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth",
+      "src/requests/sessions.py::Session.prepare_request",
+      "src/requests/sessions.py::Session.request",
+      "tests/test_utils.py::TestGetNetrcAuth.test_works"
+    ]
+  },
+  {
+    "id": "q04",
+    "kind": "explain",
+    "hard": false,
+    "route": "code",
+    "seconds": 19.6,
+    "tool_rounds": 0,
+    "answer": "The removal of the `Authorization` header while following a redirect is handled by the following functions:\n\n*   **`SessionRedirectMixin.should_strip_auth`**: This function determines whether the `Authorization` header should be stripped during a redirect based on changes in the URL's hostname, scheme, or port, including a special allowance for `http` to `https` redirects on standard ports (src/requests/sessions.py:154-184).\n*   **`SessionRedirectMixin.rebuild_auth`**: This function rebuilds authentication for a request when a redirect occurs, which intelligently strips authorization headers if the URL changes to a different host and reapplies authentication if available from a `.netrc` file (src/requests/sessions.py:309-332). This function calls `SessionRedirectMixin.should_strip_auth` and `SessionRedirectMixin.get_redirect_target`.\n*   **`SessionRedirectMixin.get_redirect_target`**: This function checks if a response is a redirect and, if so, extracts and returns the redirect URI from the response headers (src/requests/sessions.py:134-152).",
+    "citations": [
+      "src/requests/sessions.py:154-184",
+      "src/requests/sessions.py:309-332",
+      "src/requests/sessions.py:134-152"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth",
+      "src/requests/sessions.py::SessionRedirectMixin.should_strip_auth"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "id": "q05",
+    "kind": "locate",
+    "hard": true,
+    "route": "code",
+    "seconds": 16.6,
+    "tool_rounds": 0,
+    "answer": "The function responsible for iteratively resolving HTTP redirects, which involves retrying requests until a final response is received or a redirect limit is exceeded, is `SessionRedirectMixin.resolve_redirects` in `src/requests/sessions.py` (src/requests/sessions.py:186-307).",
+    "citations": [
+      "src/requests/sessions.py:186-307"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/adapters.py::HTTPAdapter.__init__",
+      "src/requests/adapters.py::HTTPAdapter.send"
+    ]
+  },
+  {
+    "id": "q06",
+    "kind": "explain",
+    "hard": false,
+    "route": "code",
+    "seconds": 19.9,
+    "tool_rounds": 0,
+    "answer": "The expansion of references like `${HOME}` inside values is handled by the `resolve_variables` function in `src/dotenv/main.py`. This function processes a collection of (name, value) tuples and resolves any variable substitutions within the values, optionally overriding environment variables.\n\nThe function that calls `resolve_variables` is `DotEnv.dict` in `src/dotenv/main.py` at line 93:\n*   `src/dotenv/main.py::DotEnv.dict`: This function returns the environment variables parsed from the `.env` file as a dictionary. It parses the raw values and optionally interpolates variables based on the configuration.\n\nAdditionally, the `load_dotenv` function in `src/dotenv/main.py` is responsible for loading variables, which likely involves calling the parsing and resolution steps.\n*   `src/dotenv/main.py::load_dotenv`: This function parses a `.env` file or a provided stream and loads the variables found into the environment. It supports options for specifying the file path, stream, verbosity, overriding system variables, interpolation, and encoding.",
+    "citations": [
+      "src/dotenv/main.py:93"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [
+      "src/dotenv/main.py::DotEnv.dict"
+    ],
+    "must_cite_missing": [
+      "src/dotenv/main.py::resolve_variables",
+      "src/dotenv/variables.py::parse_variables"
+    ]
+  },
+  {
+    "id": "q07",
+    "kind": "history",
+    "hard": false,
+    "route": "code",
+    "seconds": 23.6,
+    "tool_rounds": 1,
+    "answer": "The three most recent commits that changed `src/requests/sessions.py` are:\n\n1.  **sha: `661970d171d9c3e12e4c789c4768db647d8c4da0`**: \"Disable commonly ignored Pyright linting rules (#7497)\" (commit date: 2026-06-08T17:33:26Z)\n2.  **sha: `cd90742ed94d901759e26766197d0ce7c7bd9c8e`**: \"docs: indent continuation line in Session.get :param params: (#7460)\" (commit date: 2026-05-18T15:02:35Z)\n3.  **sha: `e511bc72777a94c45d004e010c597925092e1efe`**: \"Fix mutability issues with headers input types (#7431)\" (commit date: 2026-05-13T19:16:50Z)",
+    "citations": [
+      "commit 661970d171d9c3e12e4c789c4768db647d8c4da0",
+      "commit cd90742ed94d901759e26766197d0ce7c7bd9c8e",
+      "commit e511bc72777a94c45d004e010c597925092e1efe"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [
+      "661970d171d9c3e12e4c789c4768db647d8c4da0",
+      "cd90742ed94d901759e26766197d0ce7c7bd9c8e",
+      "e511bc72777a94c45d004e010c597925092e1efe"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "id": "q08",
+    "kind": "locate",
+    "hard": false,
+    "route": "code",
+    "seconds": 20.6,
+    "tool_rounds": 0,
+    "answer": "The check that a timestamped signature has not expired occurs in two main places:\n\n1.  **`TimedSerializer.loads`**: This method reverses the `dumps` function and optionally checks if the signature has expired based on `max_age`. It raises a `SignatureExpired` or `BadSignature` exception if validation fails.\n    *   Location: `src/itsdangerous/timed.py::TimedSerializer.loads` (lines 185-220)\n\n2.  **`TimestampSigner.unsign`**: This method reverses the signing process, validating the signature and checking if the included timestamp is within the specified `max_age`.\n    *   Location: `src/itsdangerous/timed.py::TimestampSigner.unsign` (lines 72-158)",
+    "citations": [
+      "src/itsdangerous/timed.py:185-220",
+      "src/itsdangerous/timed.py:72-158"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [
+      "src/itsdangerous/timed.py::TimestampSigner.unsign"
+    ],
+    "must_cite_missing": [
+      "src/itsdangerous/timed.py::TimestampSigner.validate"
+    ]
+  },
+  {
+    "id": "q09",
+    "kind": "tests",
+    "hard": true,
+    "route": "code",
+    "seconds": 17.5,
+    "tool_rounds": 2,
+    "answer": "The test that exercises `TimestampSigner.unsign` is `src/itsdangerous/timed.py::TimestampSigner.validate` (line 160).",
+    "citations": [
+      "src/itsdangerous/timed.py:160"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "tests/test_itsdangerous/test_timed.py::TestTimestampSigner.test_max_age",
+      "tests/test_itsdangerous/test_timed.py::TestTimestampSigner.test_future_age"
+    ]
+  },
+  {
+    "id": "q10",
+    "kind": "explain",
+    "hard": false,
+    "route": "code",
+    "seconds": 15.9,
+    "tool_rounds": 0,
+    "answer": "The search results indicate that the mechanism for handling secret keys for backward compatibility before key rotation support was fully implemented involves returning the last secret key from a list of secret keys.\n\nSpecifically:\n*   `src/itsdangerous/signer.py::Signer.secret_key` returns the last secret key from the `secret_keys` list for backward compatibility [src/itsdangerous/signer.py::Signer.secret_key:176-180].\n*   `src/itsdangerous/serializer.py::Serializer.secret_key` also returns the last secret key from the `secret_keys` list for compatibility [src/itsdangerous/serializer.py::Serializer.secret_key:237-241].\n\nThe initialization methods for `Signer` and `Serializer` set up these secret keys [src/itsdangerous/signer.py::Signer.__init__:129-173] and [src/itsdangerous/serializer.py::Serializer.__init__:190-234]. The function `_make_keys_list` is responsible for converting secret keys into a list of bytes [src/itsdangerous/signer.py::_make_keys_list:67-73].",
+    "citations": [
+      "src/itsdangerous/signer.py:176-180",
+      "src/itsdangerous/serializer.py:237-241",
+      "src/itsdangerous/signer.py:129-173",
+      "src/itsdangerous/serializer.py:190-234",
+      "src/itsdangerous/signer.py:67-73"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [
+      "src/itsdangerous/signer.py::Signer.__init__"
+    ],
+    "must_cite_missing": [
+      "src/itsdangerous/signer.py::Signer.verify_signature",
+      "src/itsdangerous/signer.py::Signer.derive_key"
+    ]
+  }
+]

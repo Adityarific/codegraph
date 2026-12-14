@@ -61,4 +61,4 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 - 2026-12-14: no `file_history` tool on the CodeGraph server; history questions wait for the GitHub read tools.
 
 ## Current status
-Phase: 4 (Read-only agent). Phases 2 and 3 done.
+Phase: 5 (Approval flow and sandbox). Phases 2, 3 and 4 done.
