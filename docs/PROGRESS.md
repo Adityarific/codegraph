@@ -13,7 +13,21 @@
 **Next**
 - Install Docker, run `docker compose up -d`, then `pytest -m integration`
 - Phase 2 toy demos: LangGraph `interrupt()` pause, FastMCP `read_file` tool, one Cypher query
-- One-page graph schema in `docs/schema.md`
+- Next task in docs/TASKS.md: one-page graph schema in `docs/schema.md`
 
 **Blockers**
 - Docker is not installed on this machine yet
+
+## 2026-12-14: Python ast parser (Phase 2)
+
+**Done**
+- `docs/TASKS.md`: task list built from the Phase 2 and 3 checkboxes in PLAN.md
+- `src/ingestion/parse_python.py`: lists each function (with `Class.method` and `outer.inner` names) and the calls inside it, with line numbers; run with `python -m src.ingestion.parse_python FILE.py`
+- 14 tests in `tests/test_parse_python.py`: methods, nested functions, async, dotted calls, decorators and defaults kept outside the function, module-level calls ignored, syntax errors, file reading, script output
+- Test run: `ruff check .` clean, `pytest` 20 passed (2 integration tests deselected)
+
+**Next**
+- One-page graph schema in `docs/schema.md`
+
+**Blockers**
+- Docker is still not installed, so the Neo4j task and integration tests cannot run

@@ -1,0 +1,106 @@
+"""List the functions in a Python file and the calls made inside each one.
+
+Uses only the standard library `ast` module. Every function and call keeps its line
+number so answers can later cite file and line.
+
+Usage: python -m src.ingestion.parse_python path/to/file.py
+"""
+
+import ast
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+@dataclass
+class CallInfo:
+    name: str  # as written in the code, e.g. "print", "self.save", "os.path.join"
+    line: int
+
+
+@dataclass
+class FunctionInfo:
+    name: str  # qualified, e.g. "run", "Store.save", "outer.inner"
+    start_line: int  # the line with `def`
+    end_line: int
+    calls: list[CallInfo] = field(default_factory=list)
+
+
+def _dotted_name(node: ast.expr) -> str | None:
+    """Turn `a`, `a.b` or `a.b.c` into a string. Anything else gives None."""
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        base = _dotted_name(node.value)
+        return f"{base}.{node.attr}" if base else None
+    return None
+
+
+class _FunctionCollector(ast.NodeVisitor):
+    """Walks the tree, keeping track of which class or function we are inside."""
+
+    def __init__(self) -> None:
+        self.functions: list[FunctionInfo] = []
+        self._scope: list[str] = []  # names of enclosing classes and functions
+        self._open: list[FunctionInfo] = []  # enclosing functions, innermost last
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        self._visit_all(node.decorator_list + node.bases + node.keywords)
+        self._scope.append(node.name)
+        self._visit_all(node.body)
+        self._scope.pop()
+
+    def visit_FunctionDef(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
+        # Decorators, defaults and annotations run outside the function body.
+        self._visit_all(node.decorator_list)
+        self.visit(node.args)
+        if node.returns:
+            self.visit(node.returns)
+
+        name = ".".join(self._scope + [node.name])
+        info = FunctionInfo(name, node.lineno, node.end_lineno or node.lineno)
+        self.functions.append(info)
+
+        self._scope.append(node.name)
+        self._open.append(info)
+        self._visit_all(node.body)
+        self._open.pop()
+        self._scope.pop()
+
+    visit_AsyncFunctionDef = visit_FunctionDef
+
+    def visit_Call(self, node: ast.Call) -> None:
+        self.generic_visit(node)  # inner calls first, in the order they run
+        name = _dotted_name(node.func)
+        if self._open and name:
+            self._open[-1].calls.append(CallInfo(name, node.lineno))
+
+    def _visit_all(self, nodes: list) -> None:
+        for node in nodes:
+            self.visit(node)
+
+
+def parse_source(source: str) -> list[FunctionInfo]:
+    """Return every function in the source, in order, with its calls."""
+    collector = _FunctionCollector()
+    collector.visit(ast.parse(source))
+    return collector.functions
+
+
+def parse_file(path: str | Path) -> list[FunctionInfo]:
+    path = Path(path)
+    return parse_source(path.read_text(encoding="utf-8"))
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) != 1:
+        raise SystemExit("usage: python -m src.ingestion.parse_python FILE.py")
+    for function in parse_file(args[0]):
+        print(f"{function.name} (lines {function.start_line}-{function.end_line})")
+        for call in function.calls:
+            print(f"    {call.name} (line {call.line})")
+
+
+if __name__ == "__main__":
+    main()
