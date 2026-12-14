@@ -182,3 +182,19 @@
 
 **Blockers**
 - None now. Later: GitHub token (Phase 4), a test repo you own (Phase 5), a deployment host with enough memory for the local model (Phase 7)
+
+## 2026-12-14: Commit history (Phase 3)
+
+**Done**
+- `src/ingestion/commits.py`: reads `git log --no-merges --name-status -M` up to the pinned commit; keeps sha, author name (no email), date, first message line, files, renames
+- `commit_rows` in `build_graph.py`: Commit nodes and File -[:MODIFIED_IN]-> Commit edges for files in the graph; follows renames back in time (requests moved to `src/` in 2023, which first lost about 97% of its history)
+- `load_neo4j.py`: `commit_sha` constraint; `load_repo(..., commit=)` loads history
+- Loaded: python-dotenv 216 commits / 382 MODIFIED_IN, itsdangerous 155 / 252, requests 2425 / 3324
+- Checked against `git log --follow` for all 72 files: 66 exact; 4 differ because `--follow` counts copies (e.g. `core.py` -> `models.py` in 2011, two empty files), 2 because it counts a commit that moved the file away before a new file took the path. Written in docs/schema.md.
+- 12 new tests (8 git history, 3 commit rows, 1 Neo4j load with the schema's "tests and recent commits" query). Test run: `ruff check .` clean, `pytest` 118 passed, `pytest -m integration` 14 passed
+
+**Next**
+- Function summaries with local `gemma4:e2b` (needs approval for the `langchain-ollama` dependency)
+
+**Blockers**
+- Dependency approval

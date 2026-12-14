@@ -12,8 +12,9 @@ from pathlib import Path
 from neo4j import Driver
 
 from src.config import load_settings
-from src.ingestion.build_graph import Graph, build_graph
+from src.ingestion.build_graph import Graph, build_graph, commit_rows
 from src.ingestion.clone import clone_path, load_repo_list
+from src.ingestion.commits import read_commits
 from src.ingestion.parse_repo import parse_repo
 from src.mcp_servers.codegraph.queries import connect
 
@@ -21,6 +22,7 @@ CONSTRAINTS = [
     "CREATE CONSTRAINT file_id IF NOT EXISTS FOR (n:File) REQUIRE (n.repo, n.id) IS UNIQUE",
     "CREATE CONSTRAINT class_id IF NOT EXISTS FOR (n:Class) REQUIRE (n.repo, n.id) IS UNIQUE",
     "CREATE CONSTRAINT function_id IF NOT EXISTS FOR (n:Function) REQUIRE (n.repo, n.id) IS UNIQUE",
+    "CREATE CONSTRAINT commit_sha IF NOT EXISTS FOR (n:Commit) REQUIRE (n.repo, n.sha) IS UNIQUE",
 ]
 
 CREATE_FILES = """
@@ -69,6 +71,17 @@ MATCH (a:Test {repo: $repo, id: row.from}), (b:Function {repo: $repo, id: row.to
 CREATE (a)-[:TESTS]->(b)
 """
 
+CREATE_COMMITS = """
+UNWIND $rows AS row
+CREATE (:Commit {repo: $repo, sha: row.sha, author: row.author, date: row.date,
+                 message: row.message})
+"""
+CREATE_MODIFIED_IN = """
+UNWIND $rows AS row
+MATCH (a:File {repo: $repo, id: row.from}), (b:Commit {repo: $repo, sha: row.to})
+CREATE (a)-[:MODIFIED_IN]->(b)
+"""
+
 BATCH_SIZE = 1000
 
 
@@ -105,24 +118,41 @@ def write_graph(driver: Driver, repo: str, graph: Graph) -> None:
         _write(driver, query, repo, rows)
 
 
-def load_repo(driver: Driver, repo: str, root: str | Path) -> Graph:
-    """Parse the folder, build the graph, and replace this repo's graph in Neo4j."""
+def write_history(driver: Driver, repo: str, root: str | Path, commit: str, graph: Graph):
+    """Add Commit nodes and MODIFIED_IN edges from git history up to `commit`."""
+    known_paths = {file["path"] for file in graph.files}
+    nodes, edges = commit_rows(read_commits(root, commit), known_paths)
+    _write(driver, CREATE_COMMITS, repo, nodes)
+    _write(driver, CREATE_MODIFIED_IN, repo, edges)
+    return len(nodes), len(edges)
+
+
+def load_repo(driver: Driver, repo: str, root: str | Path, commit: str | None = None) -> Graph:
+    """Parse the folder, build the graph, and replace this repo's graph in Neo4j.
+
+    With `commit` (the pinned commit), git history up to it is loaded too.
+    """
     graph = build_graph(parse_repo(root))
     create_constraints(driver)
     delete_repo(driver, repo)
     write_graph(driver, repo, graph)
+    if commit:
+        graph.commit_count, graph.modified_in_count = write_history(
+            driver, repo, root, commit, graph
+        )
     return graph
 
 
 def main() -> None:
     with connect(load_settings()) as driver:
         for entry in load_repo_list():
-            graph = load_repo(driver, entry["name"], clone_path(entry["name"]))
+            graph = load_repo(driver, entry["name"], clone_path(entry["name"]), entry["commit"])
             share = graph.resolved_calls / graph.total_calls if graph.total_calls else 0
             print(
                 f"{entry['name']}: {len(graph.files)} files, {len(graph.functions)} functions, "
                 f"{len(graph.calls)} CALLS, {len(graph.imports)} IMPORTS, "
-                f"{len(graph.tests)} TESTS; calls matched {graph.resolved_calls}/"
+                f"{len(graph.tests)} TESTS, {graph.commit_count} commits, "
+                f"{graph.modified_in_count} MODIFIED_IN; calls matched {graph.resolved_calls}/"
                 f"{graph.total_calls} ({share:.0%})"
             )
 

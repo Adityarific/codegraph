@@ -1,5 +1,6 @@
 """Loading a parsed repository into the real Neo4j. Run with: pytest -m integration"""
 
+import subprocess
 import uuid
 from textwrap import dedent
 
@@ -114,3 +115,53 @@ def test_delete_removes_only_that_repo(driver, loaded):
     delete_repo(driver, other)
     assert count(driver, "MATCH (n {repo: $repo}) RETURN count(n) AS n", other) == 0
     assert count(driver, "MATCH (n {repo: $repo}) RETURN count(n) AS n", repo) == 8  # 4+1+3
+
+
+# The "tests and recent commits" query from docs/schema.md.
+TESTS_AND_COMMITS = """
+MATCH (file:File)-[:CONTAINS*1..2]->(f:Function {repo: $repo, id: $id})
+OPTIONAL MATCH (file)-[:MODIFIED_IN]->(c:Commit)
+WITH f, c ORDER BY c.date DESC
+WITH f, collect(c.sha)[..5] AS recent_commits
+OPTIONAL MATCH (t:Test)-[:TESTS]->(f)
+RETURN collect(t.id) AS tests, recent_commits
+"""
+
+
+def git(cwd, *args):
+    result = subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True)
+    return result.stdout.strip()
+
+
+def test_commit_history_is_loaded(driver, tmp_path):
+    for path, text in FILES.items():
+        file = tmp_path / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(dedent(text))
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "config", "user.email", "dev@example.com")
+    git(tmp_path, "config", "user.name", "Dev")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "first", "--date", "2026-01-01T00:00:00+00:00")
+    first = git(tmp_path, "rev-parse", "HEAD")
+    (tmp_path / "pkg" / "util.py").write_text("def fmt(s):\n    return s.strip()\n")
+    git(tmp_path, "commit", "-q", "-am", "second", "--date", "2026-01-02T00:00:00+00:00")
+    second = git(tmp_path, "rev-parse", "HEAD")
+
+    repo = f"test/{uuid.uuid4().hex}"
+    load_repo(driver, repo, tmp_path, commit=second)
+    try:
+        assert label_counts(driver, repo)["Commit"] == 2
+        assert edge_counts(driver, repo)["MODIFIED_IN"] == 5  # 4 files, then util.py
+
+        records, _, _ = driver.execute_query(TESTS_AND_COMMITS, repo=repo, id="pkg/util.py::fmt")
+        assert records[0]["tests"] == []
+        assert records[0]["recent_commits"] == [second, first]  # newest first
+
+        records, _, _ = driver.execute_query(
+            TESTS_AND_COMMITS, repo=repo, id="pkg/store.py::Store.save"
+        )
+        assert records[0]["tests"] == ["tests/test_store.py::test_save"]
+        assert records[0]["recent_commits"] == [first]
+    finally:
+        delete_repo(driver, repo)

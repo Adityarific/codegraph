@@ -6,6 +6,7 @@ Neo4j is done by load_neo4j.py.
 
 from dataclasses import dataclass, field
 
+from src.ingestion.commits import CommitInfo
 from src.ingestion.parse_repo import FileInfo, RepoInfo
 from src.ingestion.resolve import RepoIndex, absolute_module, function_id, is_package, module_name
 
@@ -21,6 +22,8 @@ class Graph:
     tests: list[dict] = field(default_factory=list)
     total_calls: int = 0  # every call found by the parser
     resolved_calls: int = 0  # calls matched to a function in the repository
+    commit_count: int = 0  # filled in when history is loaded
+    modified_in_count: int = 0
 
 
 def last_definitions(file: FileInfo) -> list:
@@ -120,3 +123,27 @@ def build_graph(repo: RepoInfo) -> Graph:
         _add_calls(graph, index, file, test_ids)
     _add_tests_edges(graph, test_ids)
     return graph
+
+
+def commit_rows(commits: list[CommitInfo], known_paths: set[str]) -> tuple[list, list]:
+    """Commit nodes and File -[:MODIFIED_IN]-> Commit edges, only for files in the graph.
+
+    `commits` must be newest first. Renames are followed back in time: once we pass the
+    commit that renamed old.py to new.py, older commits that touch old.py count for the
+    file now called new.py. Commits that touch no file in the graph are left out.
+    """
+    current_name = {path: path for path in known_paths}  # path then -> path now
+    nodes, edges = [], []
+    for commit in commits:
+        touched = [current_name[p] for p in commit.files if p in current_name]
+        touched = list(dict.fromkeys(touched))  # no repeats, order kept
+        if touched:
+            nodes.append(
+                {"sha": commit.sha, "author": commit.author, "date": commit.date,
+                 "message": commit.message}
+            )
+            edges += [{"from": path, "to": commit.sha} for path in touched]
+        for old, new in commit.renames:  # before this commit, the file had its old name
+            if new in current_name:
+                current_name[old] = current_name.pop(new)
+    return nodes, edges

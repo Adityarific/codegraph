@@ -4,7 +4,8 @@ from textwrap import dedent
 
 import pytest
 
-from src.ingestion.build_graph import build_graph
+from src.ingestion.build_graph import build_graph, commit_rows
+from src.ingestion.commits import CommitInfo
 from src.ingestion.parse_repo import parse_repo
 
 FILES = {
@@ -147,3 +148,44 @@ def test_redefined_function_keeps_the_last_definition(tmp_path):
     assert [(f["start_line"], f["end_line"]) for f in runs] == [(12, 13)]
     assert [(e["from"], e["to"]) for e in graph.calls] == [("mod.py::A.run", "mod.py::helper")]
     assert len([e for e in graph.contains if e["to"] == "mod.py::A.run"]) == 1
+
+
+def test_commit_rows_link_only_files_in_the_graph():
+    commits = [
+        CommitInfo("a1", "Dev A", "2026-01-02T00:00:00+00:00", "Change store",
+                   ["pkg/store.py", "README.md", "old/gone.py"]),
+        CommitInfo("b2", "Dev B", "2026-01-01T00:00:00+00:00", "Docs only", ["docs/x.rst"]),
+    ]
+    nodes, edges = commit_rows(commits, {"pkg/store.py", "pkg/util.py"})
+    assert nodes == [
+        {"sha": "a1", "author": "Dev A", "date": "2026-01-02T00:00:00+00:00",
+         "message": "Change store"}
+    ]
+    assert edges == [{"from": "pkg/store.py", "to": "a1"}]
+
+
+def test_commit_rows_follow_renames_back_in_time():
+    commits = [  # newest first
+        CommitInfo("c3", "D", "2026-01-03T00:00:00+00:00", "edit", ["src/pkg/a.py"]),
+        CommitInfo("c2", "D", "2026-01-02T00:00:00+00:00", "move to src", ["src/pkg/a.py"],
+                   [("pkg/a.py", "src/pkg/a.py")]),
+        CommitInfo("c1", "D", "2026-01-01T00:00:00+00:00", "create", ["pkg/a.py"]),
+    ]
+    _, edges = commit_rows(commits, {"src/pkg/a.py"})
+    assert edges == [
+        {"from": "src/pkg/a.py", "to": "c3"},
+        {"from": "src/pkg/a.py", "to": "c2"},
+        {"from": "src/pkg/a.py", "to": "c1"},
+    ]
+
+
+def test_commit_rows_old_name_reused_later_is_not_confused():
+    commits = [  # newest first: x.py was renamed away, then a new x.py was created
+        CommitInfo("c3", "D", "2026-01-03T00:00:00+00:00", "new x", ["x.py"]),
+        CommitInfo("c2", "D", "2026-01-02T00:00:00+00:00", "rename", ["y.py"], [("x.py", "y.py")]),
+        CommitInfo("c1", "D", "2026-01-01T00:00:00+00:00", "old x", ["x.py"]),
+    ]
+    _, edges = commit_rows(commits, {"x.py", "y.py"})
+    assert sorted((e["from"], e["to"]) for e in edges) == [
+        ("x.py", "c3"), ("y.py", "c1"), ("y.py", "c2"),
+    ]
