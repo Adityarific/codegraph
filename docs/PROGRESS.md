@@ -70,3 +70,17 @@
 
 **Blockers**
 - Waiting on dependency approval for `langgraph`
+
+## 2026-12-14: LangGraph approval toy (Phase 2)
+
+**Done**
+- Added dependency `langgraph` (approved), installed 1.3.3
+- `src/agent/approval_demo.py`: propose -> ask_human (`interrupt()`) -> apply or reject, state saved per thread with `InMemorySaver`; only the exact value `True` approves; a `None` reply is refused and the thread stays paused (LangGraph cannot resume with `None`)
+- 10 tests in `tests/test_approval_demo.py`: pauses before applying, approve applies, reject does not, non-`True` replies rejected, `None` refused, threads independent
+- Test run: `ruff check .` clean, `pytest` 30 passed, `pytest -m integration` 8 passed
+
+**Next**
+- FastMCP toy: one server with a `read_file` tool, called from a LangGraph agent (needs approval for `fastmcp` and `langchain`)
+
+**Blockers**
+- Waiting on dependency approval for `fastmcp` and `langchain`
