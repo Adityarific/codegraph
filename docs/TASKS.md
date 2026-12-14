@@ -1,6 +1,7 @@
 # Tasks
 
-Coding tasks taken from the Phase 2 and Phase 3 checkboxes in [PLAN.md](PLAN.md).
+Every task needed for the working system, end to end, from [PLAN.md](PLAN.md) Phases 2 to 7.
+Literature review and report work are out of scope (decided 2026-12-14).
 Work top to bottom: the next unchecked task is the one to do. Tick a task only after
 its tests pass. Tasks marked *(needs dependency)* wait for approval of a new package.
 
@@ -20,8 +21,45 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 - [x] Parse each repository: functions, classes, calls, imports and tests
 - [x] Load the result into Neo4j and spot-check about 20 functions by hand (`docs/spotcheck.md`: 0 wrong edges, 13/20 fully correct, 7/20 only known-limit misses)
 - [ ] Add commit history so each file links to the commits that changed it
-- [ ] Summarize each function with a cheap model, cached by file hash
-- [ ] Embed code chunks and summaries into Qdrant
+- [ ] Summarize each function with the local model (`gemma4:e2b` via Ollama), cached by file hash
+- [ ] Embed code chunks and summaries into Qdrant (`nomic-embed-text`, 768 dimensions)
 - [ ] Build three retrievers: keyword, vector, hybrid (vector then graph expansion)
 - [ ] Expose `find_symbol`, `get_callers`, `impact_analysis`, `semantic_search` as the CodeGraph MCP server
 - [ ] Write the first 10 benchmark questions with hand-checked answers
+
+## Phase 4: Read-only agent
+
+- [ ] GitHub MCP server, read tools: workflow runs, CI logs, commits, pull requests *(needs: GitHub token)*
+- [ ] LangGraph agent on `gemma4:e2b`: router, investigator, retriever, step limit, file-and-line citations in every answer
+- [ ] Tracing so every step and tool call can be replayed *(needs decision: Langfuse or LangSmith, local if possible)*
+- [ ] FastAPI backend for the agent
+- [ ] Streamlit chat screen: answer, sources, tool steps
+- [ ] Run the 10 benchmark questions and write down every failure and its cause
+
+## Phase 5: Approval flow and sandbox
+
+- [ ] Fixer step that proposes a change as a diff with a written reason
+- [ ] Pause with `interrupt()` and show an approval card (diff, reason, tests to run) in the UI
+- [ ] GitHub write tools (create branch, edit file, open draft PR) that refuse to run without a valid approval record *(needs: a test repo you own)*
+- [ ] Tests that call each write tool without approval and confirm it is refused
+- [ ] Sandbox MCP server: Docker container, no network, time/memory/CPU limits, one fixed test command
+- [ ] Retry loop with a maximum number of attempts; every retry goes back through approval
+- [ ] Audit log: who approved what, which tool ran, what it returned
+- [ ] One full run: question, proposed diff, approval, passing tests, draft pull request
+
+## Phase 6: Evaluation
+
+- [ ] Grow the benchmark to 30-50 questions with hand-checked answers
+- [ ] Run the four setups (keyword, vector, vector plus graph, full agent) on the same questions
+- [ ] Record correctness, citation accuracy, tool calls, time per answer
+- [ ] Results table and charts; explain at least five failures
+
+## Phase 7: Security and deployment
+
+- [ ] Mask secrets before text reaches the model or the logs; minimum-permission GitHub token
+- [ ] Prompt-injection test cases (orders hidden in an issue, a code comment, a CI log)
+- [ ] Whole system starts with one `docker compose up` (app, Neo4j, Qdrant, Ollama)
+- [ ] GitHub Actions workflow that runs the tests on every push
+- [ ] Live deployment with a public link *(needs decision: host with enough memory for the local model)*
+- [ ] README that lets someone run the project on a fresh machine
+

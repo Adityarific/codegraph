@@ -42,5 +42,12 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 - Keep functions small and names plain. I must be able to explain every file in my viva.
 - At the end of a session, update docs/PROGRESS.md (done, next, blockers) and commit.
 
+## Decisions (2026-12-14)
+- Individual project, no deadline, no report template.
+- Scope: the working system end to end (Phases 3 to 7 of docs/PLAN.md). No literature review, report, slides or demo video.
+- Language model: local only, through Ollama at http://localhost:11434. `gemma4:e2b` for summaries and the agent, `nomic-embed-text` (768 dimensions) for embeddings. No paid API.
+- Repositories: any open-source repo is allowed; the benchmark uses eval/repos.toml.
+- A live deployment is required (Phase 7).
+
 ## Current status
 Phase: 3 (Code graph and retrieval). Phase 2 done.

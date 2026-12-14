@@ -168,3 +168,17 @@
 
 **Blockers**
 - None
+
+## 2026-12-14: Phase 0 answers and scope
+
+**Done**
+- Phase 0 answers recorded in PLAN.md: individual, no deadline, no report template, open-source repos allowed, live deployment required
+- Scope: the working system end to end only; Phase 1 (literature review) and Phase 8 (report, slides, demo) marked out of scope
+- Model: local Ollama, `gemma4:e2b` (checked: answers in about 9 s including load, supports tools) and `nomic-embed-text` (checked: 768 dimensions); set in `.env.example` and `.env`
+- CLAUDE.md has a Decisions section; TASKS.md now lists every task through Phase 7 (10 done, 30 open)
+
+**Next**
+- Commit history: File -[:MODIFIED_IN]-> Commit
+
+**Blockers**
+- None now. Later: GitHub token (Phase 4), a test repo you own (Phase 5), a deployment host with enough memory for the local model (Phase 7)

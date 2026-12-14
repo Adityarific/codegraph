@@ -208,6 +208,8 @@ The goal is to remove surprises before any code is written.
 
 ## Phase 1: Literature review with Google Scholar (weeks 1 to 3)
 
+> **Out of scope (decided 2026-12-14).** Kept for reference only.
+
 Your teacher asked for Google Scholar, so this phase also produces the related-work chapter of your report and the baselines you will compare against. Follow these steps in order.
 
 1. **Split the topic into six buckets:** retrieval-augmented generation (RAG), graph-based retrieval and knowledge graphs, code retrieval and code graphs, LLM agents for software engineering, tool use and MCP, and safety of agents (prompt injection, human oversight).
@@ -319,6 +321,8 @@ Use a test repository that you own for every write action.
 
 ## Phase 8: Report, presentation and demo (weeks 13 to 14)
 
+> **Out of scope (decided 2026-12-14).** Kept for reference only.
+
 Write each chapter as soon as its phase is done, so this phase is assembly and polish, not first drafts.
 
 - [ ] Report chapters: abstract, introduction, literature review (from Phase 1), problem statement, system design, implementation, evaluation, security, limitations, conclusion and future work, references
@@ -330,15 +334,22 @@ Write each chapter as soon as its phase is done, so this phase is assembly and p
 
 **Done when:** the report is submitted in the format your teacher asked for.
 
-## Questions to confirm with your teacher
+## Questions to confirm with your teacher (answered 2026-12-14)
 
-- [ ] What is the final submission date, and are there review or viva dates before it?
-- [ ] Is this an individual or team project, and how should the work be split?
-- [ ] Is there a report template, a page limit, and a referencing style (for example IEEE)?
-- [ ] For the Google Scholar literature review: how many references are expected, how recent should they be, and must they be journal or conference papers?
-- [ ] Is a live deployment required, or is a recorded demo enough?
-- [ ] Are paid language-model APIs allowed, and is there a budget or a preferred model provider?
-- [ ] May open-source repositories be used as the test material?
+- [x] Final submission date: **no fixed deadline**
+- [x] Individual or team: **individual**
+- [x] Report template, page limit, referencing style: **no template**
+- [x] Literature review expectations: **not needed** (out of scope, see below)
+- [x] Live deployment or recorded demo: **live deployment required**
+- [x] Paid language-model APIs: **not used; a local model runs everything**: `gemma4:e2b` through Ollama for summaries and the agent, `nomic-embed-text` (768 dimensions) for embeddings
+- [x] Open-source repositories as test material: **allowed** (python-dotenv, itsdangerous, requests chosen)
+
+### Scope decision (2026-12-14)
+
+The deliverable is **the working system, end to end**: ingestion, code graph, search,
+agent, approval gate, sandbox, evaluation, security and a live deployment. Phase 1
+(literature review) and Phase 8 (report, slides, demo video, viva practice) are
+**out of scope** and are kept below only for reference.
 
 ## Final checklist before submission
 
