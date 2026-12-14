@@ -56,8 +56,10 @@ CREATE CONSTRAINT commit_sha  IF NOT EXISTS FOR (n:Commit)   REQUIRE (n.repo, n.
 Who calls a function (`get_callers`):
 ```cypher
 MATCH (caller:Function)-[c:CALLS]->(f:Function {repo: $repo, id: $id})
-RETURN caller.id, caller.path, c.line
+RETURN caller.id AS function_id, caller.path AS path, c.line AS line
+ORDER BY path, line
 ```
+Implemented in `src/mcp_servers/codegraph/queries.py`.
 
 What a change could break (`impact_analysis`): everything that reaches the function in up to 3 calls, and the tests among them:
 ```cypher

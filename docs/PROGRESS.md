@@ -57,3 +57,16 @@
 
 **Blockers**
 - None. After a reboot run `colima start` then `docker compose up -d`
+
+## 2026-12-14: First Cypher query (Phase 2)
+
+**Done**
+- `src/mcp_servers/codegraph/queries.py`: `connect()` and `get_callers()`, the callers query from `docs/schema.md`, with parameters only (no string building) and results ordered by file and line
+- 6 integration tests in `tests/test_codegraph_queries.py` against the real Neo4j: callers with file and line, no callers, unknown id, repo isolation, CONTAINS not counted as a call, injection-style id treated as text; each test cleans up its own data
+- Test run: `ruff check .` clean, `pytest` 20 passed, `pytest -m integration` 8 passed
+
+**Next**
+- LangGraph toy with `interrupt()` (needs approval for the `langgraph` dependency)
+
+**Blockers**
+- Waiting on dependency approval for `langgraph`
