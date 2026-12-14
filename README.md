@@ -42,6 +42,8 @@ docker compose up -d        # Neo4j and Qdrant
 | Start the CodeGraph MCP server (stdio) | `python -m src.mcp_servers.codegraph.server` |
 | Ask the agent a question | `python -m src.agent.graph --repo psf/requests "Who calls extract_cookies_to_jar?"` |
 | Run the agent on the benchmark | `python -m eval.run_agent` |
+| Start the backend | `python -m src.api.app` |
+| Open the chat screen (after the backend) | `streamlit run ui/app.py` |
 | Make the spot-check sheet | `python -m eval.spot_check` |
 | Benchmark | `python -m eval.run` (later) |
 

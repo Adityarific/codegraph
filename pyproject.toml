@@ -13,6 +13,9 @@ dependencies = [
     "langchain-mcp-adapters>=0.3.2,<0.4",  # needs mcp<2
     "fastmcp>=3.4,<4",  # fastmcp 4 needs mcp>=2, which the adapters do not support yet
     "langchain-ollama>=1.0",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "streamlit>=1.40",
 ]
 
 [project.optional-dependencies]

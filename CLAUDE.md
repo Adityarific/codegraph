@@ -27,6 +27,8 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 - CodeGraph MCP server (stdio): `python -m src.mcp_servers.codegraph.server`
 - Ask the agent: `python -m src.agent.graph --repo psf/requests "question"`
 - Agent on the benchmark: `python -m eval.run_agent`
+- Backend (127.0.0.1:8000): `python -m src.api.app`
+- Chat screen (after the backend): `streamlit run ui/app.py`
 - Spot-check sheet: `python -m eval.spot_check`
 - Integration tests (need Docker): `pytest -m integration`
 - Benchmark: `python -m eval.run`
@@ -53,6 +55,9 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 - Language model: local only, through Ollama at http://localhost:11434. `gemma4:e2b` for summaries and the agent, `nomic-embed-text` (768 dimensions) for embeddings. No paid API.
 - Repositories: any open-source repo is allowed; the benchmark uses eval/repos.toml.
 - A live deployment is required (Phase 7).
+- 2026-12-14: tracing uses LangSmith (cloud). Its key lives in .env only, and every trace is masked for secrets before it is sent.
+- 2026-12-14: approved packages fastapi, uvicorn, streamlit (backend and chat screen).
+- 2026-12-14: no `file_history` tool on the CodeGraph server; history questions wait for the GitHub read tools.
 
 ## Current status
 Phase: 4 (Read-only agent). Phases 2 and 3 done.

@@ -31,9 +31,9 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 
 - [ ] GitHub MCP server, read tools: workflow runs, CI logs, commits, pull requests *(needs: GitHub token)*
 - [x] LangGraph agent on `gemma4:e2b`: router, investigator, retriever, step limit, file-and-line citations in every answer (`src/agent/graph.py`)
-- [ ] Tracing so every step and tool call can be replayed *(needs decision: Langfuse or LangSmith, local if possible)*
-- [ ] FastAPI backend for the agent
-- [ ] Streamlit chat screen: answer, sources, tool steps
+- [ ] Tracing so every step and tool call can be replayed *(decided: LangSmith; needs the user's LangSmith key)*
+- [x] FastAPI backend for the agent (`src/api/app.py`: /health, /repos, /ask)
+- [x] Streamlit chat screen: answer, sources, tool steps (`ui/app.py`)
 - [x] Run the 10 benchmark questions and write down every failure and its cause (`eval/results/agent-2026-12-14.md`: 15/27 must-cite items, 0 wrong citations; rerun once GitHub tools exist)
 
 ## Phase 5: Approval flow and sandbox

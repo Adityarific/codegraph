@@ -66,3 +66,9 @@ def test_leaves_ordinary_code_alone(safe):
 def test_keeps_line_count_so_line_numbers_stay_right():
     text = "a = 1\n-----BEGIN PRIVATE KEY-----\nx\ny\n-----END PRIVATE KEY-----\nb = 2"
     assert mask_secrets(text).count("\n") == text.count("\n")
+
+
+def test_masks_password_in_a_url():
+    masked = mask_secrets("connect to bolt://neo4j:secret-password@localhost:7687 failed")
+    assert "secret-password" not in masked
+    assert "bolt://neo4j:" in masked and "@localhost:7687" in masked

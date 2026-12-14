@@ -4,6 +4,7 @@ Three kinds of secret are replaced with MASK:
   - private key blocks (-----BEGIN ... PRIVATE KEY----- ... -----END ...)
   - well-known token formats (AWS access keys, GitHub tokens, sk-... API keys)
   - string values assigned to names like password, secret, token, api_key
+  - passwords inside URLs (scheme://user:password@host)
 
 Line breaks are kept, so line numbers in masked code still match the original file.
 This catches common cases; it cannot promise to find every secret.
@@ -22,6 +23,7 @@ TOKENS = re.compile(
     r"|github_pat_[A-Za-z0-9_]{20,}"  # GitHub fine-grained token
     r"|sk-[A-Za-z0-9_-]{20,}"  # API keys in the sk-... style
 )
+URL_PASSWORD = re.compile(r"(\b[a-z][a-z0-9+.-]*://[^\s:/@]+:)([^\s@/]+)(@)", re.IGNORECASE)
 SECRET_ASSIGNMENT = re.compile(
     r"(?i)(\b[\w.]*(?:password|passwd|secret|token|api_?key)\w*"  # the name
     r"\s*(?::\s*\w+\s*)?[=:]\s*)"  # optional type, then = or :
@@ -36,4 +38,5 @@ def _mask_keeping_lines(match: re.Match) -> str:
 def mask_secrets(text: str) -> str:
     text = PRIVATE_KEY.sub(_mask_keeping_lines, text)
     text = TOKENS.sub(MASK, text)
+    text = URL_PASSWORD.sub(lambda m: f"{m.group(1)}{MASK}{m.group(3)}", text)
     return SECRET_ASSIGNMENT.sub(lambda m: f"{m.group(1)}{m.group(2)}{MASK}{m.group(2)}", text)

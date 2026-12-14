@@ -283,3 +283,19 @@
 
 **Blockers**
 - GitHub token; tracing choice; approval for fastapi, uvicorn, streamlit
+
+## 2026-12-14: Backend and chat screen (Phase 4)
+
+**Done**
+- Decisions recorded in CLAUDE.md: LangSmith for tracing (masked), fastapi/uvicorn/streamlit approved, no `file_history` tool
+- `src/api/app.py` (FastAPI, 127.0.0.1:8000): /health, /repos, POST /ask -> answer, checked citations, warning, tool steps. Unknown repo refused (400) before the agent runs; empty or over-long question refused (422); agent errors give a plain 500 and are logged masked.
+- `src/masking.py` now also masks passwords inside URLs (`scheme://user:password@host`)
+- `ui/app.py` (Streamlit) + `ui/client.py` (standard library only): pick a repo, ask, see answer, checked citations, warnings and each tool step
+- Checked live: backend answered the callers question with 6 checked citations (about 2 minutes); the chat screen answered "which function finds the .env file" with `find_dotenv` at `src/dotenv/main.py:376-428`
+- 14 new tests (9 API, 4 UI with Streamlit AppTest, 1 masking); 213 unit tests pass
+
+**Next**
+- LangSmith tracing (needs the user's LangSmith key), GitHub read tools (needs the GitHub token)
+
+**Blockers**
+- LangSmith key, GitHub token
