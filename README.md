@@ -35,6 +35,9 @@ docker compose up -d        # Neo4j and Qdrant
 | Unit tests | `pytest -q` |
 | Service checks | `pytest -m integration` |
 | Lint | `ruff check .` |
+| Clone the chosen repos | `python -m src.ingestion.clone` |
+| Load them into Neo4j | `python -m src.ingestion.load_neo4j` |
+| Make the spot-check sheet | `python -m eval.spot_check` |
 | Benchmark | `python -m eval.run` (later) |
 
 Neo4j browser: http://localhost:7474 · Qdrant dashboard: http://localhost:6333/dashboard

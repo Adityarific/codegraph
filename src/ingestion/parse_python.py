@@ -38,6 +38,7 @@ class ImportInfo:
     module: str  # "os.path", or with leading dots when relative: ".", "..compat"
     name: str | None  # the imported name for `from x import name`, else None
     line: int
+    alias: str | None = None  # the `as` name, if any
 
 
 @dataclass
@@ -102,12 +103,12 @@ class _ModuleCollector(ast.NodeVisitor):
 
     def visit_Import(self, node: ast.Import) -> None:
         for alias in node.names:
-            self.imports.append(ImportInfo(alias.name, None, node.lineno))
+            self.imports.append(ImportInfo(alias.name, None, node.lineno, alias.asname))
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
         module = "." * node.level + (node.module or "")
         for alias in node.names:
-            self.imports.append(ImportInfo(module, alias.name, node.lineno))
+            self.imports.append(ImportInfo(module, alias.name, node.lineno, alias.asname))
 
     def _visit_all(self, nodes: list) -> None:
         for node in nodes:

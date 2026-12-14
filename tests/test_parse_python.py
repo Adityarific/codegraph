@@ -256,3 +256,18 @@ def test_imports_inside_functions_are_recorded():
         """
     )
     assert [(i.module, i.line) for i in result.imports] == [("json", 3)]
+
+
+def test_import_aliases_are_kept():
+    result = module(
+        """
+        import numpy as np
+        from os import path as p
+        import json
+        """
+    )
+    assert [(i.module, i.name, i.alias) for i in result.imports] == [
+        ("numpy", None, "np"),
+        ("os", "path", "p"),
+        ("json", None, None),
+    ]

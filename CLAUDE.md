@@ -20,6 +20,10 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 - Services: `docker compose up -d`
 - Tests: `pytest -q`
 - Lint: `ruff check .`
+- Clone repos: `python -m src.ingestion.clone`
+- Load graph: `python -m src.ingestion.load_neo4j`
+- Spot-check sheet: `python -m eval.spot_check`
+- Integration tests (need Docker): `pytest -m integration`
 - Benchmark: `python -m eval.run`
 
 ## Rules that must never be broken

@@ -124,3 +124,29 @@
 
 **Blockers**
 - None
+
+## 2026-12-14: Graph loaded into Neo4j (Phase 3, spot-check pending)
+
+**Done**
+- Parser keeps import aliases (`import x as y`)
+- `src/ingestion/resolve.py`: matches call names to real functions (nested, self/cls methods, same file, imported names, module.function, Class.method, re-exports through `__init__.py`); anything unsure is skipped
+- `src/ingestion/build_graph.py`: nodes and edges from a parsed repo; redefined names (typing overloads, if/else versions) keep the last definition, found when the Neo4j uniqueness constraint rejected itsdangerous
+- `src/ingestion/load_neo4j.py`: constraints, delete-then-create per repo, batched UNWIND writes
+- `eval/spot_check.py` -> `docs/spotcheck.md`: 20 random functions (seed 42) with their graph callers and callees
+- Loaded:
+
+  | Repo | Functions | CALLS | IMPORTS | TESTS | Calls matched |
+  | --- | --- | --- | --- | --- | --- |
+  | python-dotenv | 194 | 183 | 19 | 126 | 183/747 (24%) |
+  | itsdangerous | 106 | 65 | 69 | 9 | 65/314 (21%) |
+  | requests | 691 | 478 | 118 | 221 | 478/2422 (20%) |
+
+  Unmatched calls: about 30-40% are builtins and outside modules (correctly skipped); the largest real gap (25-37%) is method calls on variables (`s = Signer(); s.sign()`), which needs knowing the variable's type. Module-level calls (including in decorators) have no caller function. Both written in docs/schema.md.
+- 41 new tests: 36 unit (1 alias, 27 resolve, 8 build graph) and 5 integration (load into Neo4j). Test run: `ruff check .` clean, `pytest` 106 passed, `pytest -m integration` 13 passed
+
+**Next**
+- Hand spot-check of docs/spotcheck.md (Aditya), then tick the load task
+- Decide whether to add simple variable-type tracking (`x = Class(...)` then `x.method()`) to raise the match rate
+
+**Blockers**
+- Spot-check needs a human
