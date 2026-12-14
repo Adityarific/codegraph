@@ -29,7 +29,7 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 
 ## Phase 4: Read-only agent
 
-- [ ] GitHub MCP server, read tools: workflow runs, CI logs, commits, pull requests *(needs: GitHub token)*
+- [x] GitHub MCP server, read tools: workflow runs, CI logs, commits, pull requests (`src/mcp_servers/github/`)
 - [x] LangGraph agent on `gemma4:e2b`: router, investigator, retriever, step limit, file-and-line citations in every answer (`src/agent/graph.py`)
 - [x] Tracing so every step and tool call can be replayed (LangSmith, project `codegraph`; every trace masked by `src/tracing.py`)
 - [x] FastAPI backend for the agent (`src/api/app.py`: /health, /repos, /ask)

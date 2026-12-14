@@ -25,6 +25,7 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 - Summaries (after loading; needs Ollama): `python -m src.ingestion.summarize`
 - Embeddings into Qdrant (after summaries): `python -m src.ingestion.embed`
 - CodeGraph MCP server (stdio): `python -m src.mcp_servers.codegraph.server`
+- GitHub MCP server (stdio, needs GITHUB_TOKEN): `python -m src.mcp_servers.github.server`
 - Ask the agent: `python -m src.agent.graph --repo psf/requests "question"`
 - Agent on the benchmark: `python -m eval.run_agent`
 - Backend (127.0.0.1:8000): `python -m src.api.app`
