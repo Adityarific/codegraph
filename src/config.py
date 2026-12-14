@@ -32,6 +32,7 @@ class Settings:
     ollama_url: str
     langsmith_api_key: str = field(repr=False)
     langsmith_project: str
+    llm_context: int = 16384  # tokens the model sees; Ollama's default is only 4096
 
 
 def _read(env: Mapping[str, str], name: str) -> str:
@@ -65,4 +66,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         ollama_url=_read(env, "OLLAMA_URL") or "http://localhost:11434",
         langsmith_api_key=_read(env, "LANGSMITH_API_KEY"),
         langsmith_project=_read(env, "LANGSMITH_PROJECT") or "codegraph",
+        llm_context=int(_read(env, "LLM_CONTEXT") or 16384),
     )

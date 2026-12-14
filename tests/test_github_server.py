@@ -208,3 +208,15 @@ def test_log_tail_ends_at_the_last_error_not_at_the_cleanup():
     assert "E   AssertionError: 1 != 2" in lines
     assert "Post job cleanup." not in lines
     assert len(lines) == MAX_LOG_LINES
+
+
+def test_list_workflow_runs_can_ask_for_failed_runs_only():
+    github = FakeGitHub()
+    call(github, "list_workflow_runs", repo="psf/requests", status="failure")
+    assert github.calls == [("/repos/psf/requests/actions/runs",
+                             {"per_page": 10, "status": "failure"})]
+
+
+def test_list_workflow_runs_refuses_an_unknown_status():
+    with pytest.raises(ToolError, match="status"):
+        call(FakeGitHub(), "list_workflow_runs", repo="psf/requests", status="broken")

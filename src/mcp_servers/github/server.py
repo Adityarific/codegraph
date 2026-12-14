@@ -26,6 +26,7 @@ MAX_FAILED_JOBS = 3
 MAX_LOG_LINES = 150
 MAX_LOG_CHARS = 20_000
 FAILED = {"failure", "timed_out", "cancelled", "startup_failure"}
+RUN_STATUSES = {"", "success", "failure", "cancelled", "timed_out", "in_progress", "queued"}
 TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ?")
 SAFE_PATH = re.compile(r"^[\w.-]+(/[\w.-]+)*$")
 
@@ -67,12 +68,17 @@ def build_server(github, repos: dict[str, str]) -> FastMCP:
             raise _github_error(error) from None
 
     @server.tool
-    def list_workflow_runs(repo: str, branch: str = "", limit: int = 10) -> list[dict]:
-        """Recent GitHub Actions runs, newest first: id, name, status, conclusion
-        (success, failure, ...), branch, commit and link. Use the id with get_ci_log."""
+    def list_workflow_runs(repo: str, branch: str = "", status: str = "",
+                           limit: int = 10) -> list[dict]:
+        """Recent GitHub Actions runs, newest first: id, name, status, conclusion,
+        branch, commit and link. status="failure" gives only failed runs. Use the id
+        with get_ci_log."""
         check_repo(repo)
         _check_limit(limit)
-        params = {"per_page": limit, **({"branch": branch} if branch else {})}
+        if status not in RUN_STATUSES:
+            raise ToolError(f"refused: status must be one of {sorted(RUN_STATUSES - {''})}")
+        params = {"per_page": limit, **({"branch": branch} if branch else {}),
+                  **({"status": status} if status else {})}
         runs = get_json(f"/repos/{repo}/actions/runs", params)["workflow_runs"]
         return [{"id": r["id"], "name": r["name"], "status": r["status"],
                  "conclusion": r["conclusion"], "branch": r["head_branch"],

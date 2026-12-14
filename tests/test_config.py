@@ -58,3 +58,9 @@ def test_langsmith_settings(fake_env):
     settings = load_settings(fake_env)
     assert settings.langsmith_project == "other"
     assert "lsv2_pt_secret-key-123" not in repr(settings)
+
+
+def test_llm_context_defaults_to_16k(fake_env):
+    assert load_settings(fake_env).llm_context == 16384
+    fake_env["LLM_CONTEXT"] = "8192"
+    assert load_settings(fake_env).llm_context == 8192
