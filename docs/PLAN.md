@@ -1,10 +1,10 @@
-# CodeAtlas: Project Report and Phase-wise Plan
+# CodeGraph: Project Report and Phase-wise Plan
 
 Oct 29, 2026 · @Aditya Gupta
 
 ## Project at a glance
 
-**CodeAtlas** is an AI assistant that reads a software project's code, history and test results, explains what is happening, and drafts fixes that a human must approve before anything changes. CodeAtlas is the working name; the final name is still open.
+**CodeGraph** is an AI assistant that reads a software project's code, history and test results, explains what is happening, and drafts fixes that a human must approve before anything changes. CodeGraph is the final project name.
 
 - **Who it is for:** developers and teams who maintain GitHub repositories, and new team members learning an unfamiliar codebase.
 - **What goes in:** a plain-English question, for example "Why is the latest build failing?" or "What breaks if I change this function?"
@@ -39,7 +39,7 @@ The project has six objectives, each one checkable at the end.
 
 ## Proposed solution
 
-CodeAtlas gives the AI a map of the project instead of a pile of files. Think of the difference between a list of street names and a city atlas: with the atlas you can see which roads connect and what is nearby.
+CodeGraph gives the AI a map of the project instead of a pile of files. Think of the difference between a list of street names and a city atlas: with the atlas you can see which roads connect and what is nearby.
 
 **The map.** A program reads the repository and records every file, function, class, test and commit as a point in a graph, and every relationship ("calls", "imports", "is tested by", "was changed in") as a line between points.
 
@@ -72,9 +72,9 @@ Reading from the top: you talk to the agent through a chat screen. The agent cal
 
 ## What makes it different
 
-CodeAtlas does not claim to be the first AI tool for code. Tools such as GitHub Copilot already offer chat and code suggestions, and other projects already build code graphs. The contribution here is the combination, plus the measurement.
+CodeGraph does not claim to be the first AI tool for code. Tools such as GitHub Copilot already offer chat and code suggestions, and other projects already build code graphs. The contribution here is the combination, plus the measurement.
 
-| Capability | Plain chatbot | Keyword or vector search agent | CodeAtlas |
+| Capability | Plain chatbot | Keyword or vector search agent | CodeGraph |
 | --- | --- | --- | --- |
 | Sees the real repository | No, only pasted code | Yes | Yes, as a knowledge graph |
 | Understands code relationships | No | Weakly | Callers, imports, tests, commits |
@@ -127,7 +127,7 @@ Success means a measured improvement over simpler approaches on the same questio
 1. Keyword search only
 2. Vector search only (ordinary RAG)
 3. Vector search plus graph expansion
-4. Full CodeAtlas with the agent and all tools
+4. Full CodeGraph with the agent and all tools
 
 | Metric | What it tells us |
 | --- | --- |
@@ -219,7 +219,7 @@ Your teacher asked for Google Scholar, so this phase also produces the related-w
 7. **Set up alerts.** For your two most important searches, click "Create alert" so new papers arrive by email.
 8. **Get full text.** In Settings, open "Library links" and search for your college, so any papers it subscribes to show a full-text link. If a paper is paywalled, check the "\[PDF\]" link at the right of the result or "All versions", since many have a free copy on arXiv.
 9. **Read the shortlist and fill a comparison table** with one row per paper (columns below).
-10. **Write the gap statement:** one paragraph saying what existing work does not do and how CodeAtlas fills that gap.
+10. **Write the gap statement:** one paragraph saying what existing work does not do and how CodeGraph fills that gap.
 11. **Write the related-work draft** (2 to 3 pages) in the referencing style your teacher requires.
 
 | Topic bucket | Example searches to try |
@@ -231,7 +231,7 @@ Your teacher asked for Google Scholar, so this phase also produces the related-w
 | Tools and MCP | "Model Context Protocol"; "tool use" "language models" |
 | Safety | "prompt injection" "LLM agents"; "human-in-the-loop" "LLM agents" |
 
-**Columns for your comparison table:** paper and year · problem it tackles · method · data or benchmark · main result · limitation · how it relates to CodeAtlas.
+**Columns for your comparison table:** paper and year · problem it tackles · method · data or benchmark · main result · limitation · how it relates to CodeGraph.
 
 **Papers worth looking up first.** These come from my memory, not from a search, so confirm each title, author and year on Scholar before citing:
 
@@ -300,7 +300,7 @@ Use a test repository that you own for every write action.
 ## Phase 6: Evaluation (week 12)
 
 - [ ] Finalize 30 to 50 questions with hand-checked answers, plus a few small fix tasks if time allows
-- [ ] Run the four setups (keyword, vector, vector plus graph, full CodeAtlas) on the same questions
+- [ ] Run the four setups (keyword, vector, vector plus graph, full CodeGraph) on the same questions
 - [ ] Record correctness, citation accuracy, tool calls, time and cost for every run
 - [ ] Build the results tables and one or two charts
 - [ ] Explain at least five failures: what went wrong and why
