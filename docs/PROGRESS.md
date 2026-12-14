@@ -43,3 +43,17 @@
 
 **Blockers**
 - Docker is still not installed; the next task needs it
+
+## 2026-12-14: Docker and services running
+
+**Done**
+- Docker via Colima (installed by the Homebrew owner account); `colima start --cpu 2 --memory 4`
+- `.env` created with a random Neo4j password (not committed)
+- `docker compose up -d`: Neo4j healthy, Qdrant up
+- Test run: `pytest -m integration` 2 passed (Neo4j `RETURN 1`, Qdrant collections)
+
+**Next**
+- Neo4j: one Cypher query from Python
+
+**Blockers**
+- None. After a reboot run `colima start` then `docker compose up -d`
