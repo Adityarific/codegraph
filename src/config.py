@@ -1,0 +1,62 @@
+"""Read settings from environment variables. This is the only place that reads them.
+
+Secrets are kept out of repr() so printing or logging the settings never shows them.
+"""
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+
+from dotenv import load_dotenv
+
+REQUIRED = ["NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD", "QDRANT_URL"]
+
+
+class MissingSettingError(Exception):
+    """A required environment variable is missing or empty."""
+
+
+@dataclass(frozen=True)
+class Settings:
+    neo4j_uri: str
+    neo4j_user: str
+    neo4j_password: str = field(repr=False)
+    qdrant_url: str
+    llm_provider: str
+    llm_model: str
+    summary_model: str
+    embedding_model: str
+    llm_api_key: str = field(repr=False)
+    github_token: str = field(repr=False)
+    target_repo: str
+
+
+def _read(env: Mapping[str, str], name: str) -> str:
+    return env.get(name, "").strip()
+
+
+def _check_required(env: Mapping[str, str]) -> None:
+    missing = [name for name in REQUIRED if not _read(env, name)]
+    if missing:
+        raise MissingSettingError(f"Set these in .env: {', '.join(missing)}")
+
+
+def load_settings(env: Mapping[str, str] | None = None) -> Settings:
+    """Build Settings from env. With no argument, load .env and use os.environ."""
+    if env is None:
+        load_dotenv()
+        env = os.environ
+    _check_required(env)
+    return Settings(
+        neo4j_uri=_read(env, "NEO4J_URI"),
+        neo4j_user=_read(env, "NEO4J_USER"),
+        neo4j_password=_read(env, "NEO4J_PASSWORD"),
+        qdrant_url=_read(env, "QDRANT_URL"),
+        llm_provider=_read(env, "LLM_PROVIDER"),
+        llm_model=_read(env, "LLM_MODEL"),
+        summary_model=_read(env, "SUMMARY_MODEL"),
+        embedding_model=_read(env, "EMBEDDING_MODEL"),
+        llm_api_key=_read(env, "LLM_API_KEY"),
+        github_token=_read(env, "GITHUB_TOKEN"),
+        target_repo=_read(env, "TARGET_REPO"),
+    )

@@ -1,0 +1,32 @@
+[project]
+name = "codegraph"
+version = "0.1.0"
+description = "AI agent that answers questions about a Python GitHub repository using a code knowledge graph, and drafts fixes a human must approve."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "python-dotenv>=1.0",
+    "neo4j>=5.20",
+    "qdrant-client>=1.12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q -m 'not integration'"
+markers = [
+    "integration: needs Neo4j and Qdrant running (docker compose up -d)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

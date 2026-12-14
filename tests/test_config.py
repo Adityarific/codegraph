@@ -1,0 +1,43 @@
+import pytest
+
+from src.config import MissingSettingError, load_settings
+
+
+def test_loads_required_settings(fake_env):
+    settings = load_settings(fake_env)
+    assert settings.neo4j_uri == "bolt://localhost:7687"
+    assert settings.qdrant_url == "http://localhost:6333"
+
+
+def test_missing_required_setting_raises(fake_env):
+    del fake_env["NEO4J_PASSWORD"]
+    with pytest.raises(MissingSettingError, match="NEO4J_PASSWORD"):
+        load_settings(fake_env)
+
+
+def test_empty_required_setting_raises(fake_env):
+    fake_env["QDRANT_URL"] = "   "
+    with pytest.raises(MissingSettingError, match="QDRANT_URL"):
+        load_settings(fake_env)
+
+
+def test_optional_settings_default_to_empty(fake_env):
+    settings = load_settings(fake_env)
+    assert settings.github_token == ""
+    assert settings.target_repo == ""
+
+
+def test_secrets_never_appear_in_repr(fake_env):
+    fake_env["LLM_API_KEY"] = "sk-very-secret-key"
+    fake_env["GITHUB_TOKEN"] = "ghp-very-secret-token"
+    text = repr(load_settings(fake_env)) + str(load_settings(fake_env))
+    assert "test-password-123" not in text
+    assert "sk-very-secret-key" not in text
+    assert "ghp-very-secret-token" not in text
+
+
+def test_error_message_does_not_leak_other_secrets(fake_env):
+    del fake_env["NEO4J_URI"]
+    with pytest.raises(MissingSettingError) as error:
+        load_settings(fake_env)
+    assert "test-password-123" not in str(error.value)
