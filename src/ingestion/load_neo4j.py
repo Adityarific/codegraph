@@ -23,6 +23,9 @@ CONSTRAINTS = [
     "CREATE CONSTRAINT class_id IF NOT EXISTS FOR (n:Class) REQUIRE (n.repo, n.id) IS UNIQUE",
     "CREATE CONSTRAINT function_id IF NOT EXISTS FOR (n:Function) REQUIRE (n.repo, n.id) IS UNIQUE",
     "CREATE CONSTRAINT commit_sha IF NOT EXISTS FOR (n:Commit) REQUIRE (n.repo, n.sha) IS UNIQUE",
+    # Full-text (keyword) index for the keyword retriever; it is not a constraint.
+    "CREATE FULLTEXT INDEX function_text IF NOT EXISTS "
+    "FOR (n:Function) ON EACH [n.name, n.summary]",
 ]
 
 CREATE_FILES = """
@@ -37,7 +40,8 @@ CREATE (:Class {repo: $repo, id: row.id, name: row.name, path: row.path,
 CREATE_FUNCTIONS = """
 UNWIND $rows AS row
 CREATE (:Function {repo: $repo, id: row.id, name: row.name, path: row.path,
-                   start_line: row.start_line, end_line: row.end_line})
+                   start_line: row.start_line, end_line: row.end_line,
+                   in_tests: row.in_tests})
 """
 MARK_TESTS = """
 UNWIND $rows AS row

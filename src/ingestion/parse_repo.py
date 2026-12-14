@@ -44,6 +44,20 @@ def is_test_file(path: str) -> bool:
     return name.startswith("test_") or name.endswith("_test.py")
 
 
+def is_test_code(path: str) -> bool:
+    """A test file, conftest.py, or any file inside a `tests` or `test` folder.
+
+    Helpers there (fake servers, fixtures) serve the tests, not the library, so the
+    retrievers leave them out of normal results.
+    """
+    parts = Path(path).parts
+    return (
+        is_test_file(path)
+        or parts[-1] == "conftest.py"
+        or any(part in ("tests", "test") for part in parts[:-1])
+    )
+
+
 def is_test_function(qualified_name: str) -> bool:
     return qualified_name.split(".")[-1].startswith("test_")
 

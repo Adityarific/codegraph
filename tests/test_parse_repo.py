@@ -1,6 +1,6 @@
 import pytest
 
-from src.ingestion.parse_repo import is_test_file, parse_repo
+from src.ingestion.parse_repo import is_test_code, is_test_file, parse_repo
 
 
 def write(root, path, text):
@@ -78,3 +78,21 @@ def test_broken_files_are_skipped_not_fatal(repo):
     result = parse_repo(repo)
     assert {skip.path for skip in result.skipped} == {"src/pkg/binary.py", "src/pkg/broken.py"}
     assert "src/pkg/store.py" in by_path(result)
+
+
+@pytest.mark.parametrize(
+    "path, expected",
+    [
+        ("tests/test_a.py", True),
+        ("tests/utils.py", True),  # helper inside a tests folder
+        ("tests/testserver/server.py", True),
+        ("src/pkg/test/helpers.py", True),
+        ("conftest.py", True),
+        ("pkg/a_test.py", True),
+        ("src/pkg/testing.py", False),  # a module named testing is library code
+        ("src/pkg/contest.py", False),
+        ("src/pkg/models.py", False),
+    ],
+)
+def test_is_test_code(path, expected):
+    assert is_test_code(path) is expected

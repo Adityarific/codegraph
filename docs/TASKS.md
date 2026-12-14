@@ -23,7 +23,7 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 - [x] Add commit history so each file links to the commits that changed it (renames followed; 66/72 files match `git log --follow` exactly, rest explained)
 - [x] Summarize each function with the local model (`gemma4:e2b` via Ollama), cached by file hash (991/991; rerun asks the model 0 times)
 - [x] Embed code chunks and summaries into Qdrant (`nomic-embed-text`, 768 dimensions) (991 points, one per function, 37 s)
-- [ ] Build three retrievers: keyword, vector, hybrid (vector then graph expansion)
+- [x] Build three retrievers: keyword, vector, hybrid (vector then graph expansion) (`src/mcp_servers/codegraph/retrieve.py`; test code left out by default)
 - [ ] Expose `find_symbol`, `get_callers`, `impact_analysis`, `semantic_search` as the CodeGraph MCP server
 - [ ] Write the first 10 benchmark questions with hand-checked answers
 

@@ -76,6 +76,8 @@ def test_class_and_function_nodes(graph):
     assert (save["name"], save["path"], save["start_line"]) == ("Store.save", STORE, 7)
     assert functions[f"{TEST}::test_save"]["is_test"] is True
     assert functions[f"{TEST}::helper"]["is_test"] is False
+    assert functions[f"{TEST}::helper"]["in_tests"] is True  # helper, but in a test file
+    assert all(not row["in_tests"] for id_, row in functions.items() if id_.startswith("pkg/"))
 
 
 def test_contains_edges(graph):

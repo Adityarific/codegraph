@@ -18,7 +18,7 @@ numbers, so any answer built from the graph can cite file and line.
 | --- | --- | --- | --- |
 | File | repo-relative path | `path`, `hash` (content hash, for caching summaries) | `src/store.py` |
 | Class | `path::Name` | `name`, `path`, `start_line`, `end_line` | `src/store.py::Store` |
-| Function | `path::qualified_name` | `name`, `path`, `start_line`, `end_line`, `summary` (Phase 3) | `src/store.py::Store.save` |
+| Function | `path::qualified_name` | `name`, `path`, `start_line`, `end_line`, `summary` (from the local model), `in_tests` (test file, `conftest.py`, or inside a `tests`/`test` folder) | `src/store.py::Store.save` |
 | Test | same as Function | a Function that is a test also gets the `Test` label | `tests/test_store.py::test_save` |
 | Commit | full SHA | `sha`, `message`, `author`, `date` | `5b64e5a…` |
 
@@ -52,7 +52,11 @@ CREATE CONSTRAINT file_id     IF NOT EXISTS FOR (n:File)     REQUIRE (n.repo, n.
 CREATE CONSTRAINT class_id    IF NOT EXISTS FOR (n:Class)    REQUIRE (n.repo, n.id) IS UNIQUE;
 CREATE CONSTRAINT function_id IF NOT EXISTS FOR (n:Function) REQUIRE (n.repo, n.id) IS UNIQUE;
 CREATE CONSTRAINT commit_sha  IF NOT EXISTS FOR (n:Commit)   REQUIRE (n.repo, n.sha) IS UNIQUE;
+// Keyword search over names and summaries (keyword retriever)
+CREATE FULLTEXT INDEX function_text IF NOT EXISTS FOR (n:Function) ON EACH [n.name, n.summary];
 ```
+
+Vectors are not in Neo4j: each Function has one point in the Qdrant collection `functions` (768 numbers from `nomic-embed-text`), whose payload repeats the id, path, lines, summary, `is_test` and `in_tests`.
 
 ## Example queries (used by the CodeGraph MCP server in Phase 3)
 

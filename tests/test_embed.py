@@ -23,6 +23,7 @@ ROW = {
     "end_line": 3,
     "summary": "Opens the box.",
     "is_test": False,
+    "in_tests": False,
 }
 LINES = ["class Box:", "    def open(self):", "        return 1"]
 

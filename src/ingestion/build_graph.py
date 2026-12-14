@@ -7,7 +7,7 @@ Neo4j is done by load_neo4j.py.
 from dataclasses import dataclass, field
 
 from src.ingestion.commits import CommitInfo
-from src.ingestion.parse_repo import FileInfo, RepoInfo
+from src.ingestion.parse_repo import FileInfo, RepoInfo, is_test_code
 from src.ingestion.resolve import RepoIndex, absolute_module, function_id, is_package, module_name
 
 
@@ -83,7 +83,8 @@ def _add_functions(graph: Graph, index: RepoIndex, file: FileInfo) -> None:
         fn_id = function_id(file.path, fn.name)
         graph.functions.append(
             {"id": fn_id, "name": fn.name, "path": file.path, "start_line": fn.start_line,
-             "end_line": fn.end_line, "is_test": fn.name in tests}
+             "end_line": fn.end_line, "is_test": fn.name in tests,
+             "in_tests": is_test_code(file.path)}
         )
         graph.contains.append({"from": _parent(index, file, fn.name), "to": fn_id})
 

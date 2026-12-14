@@ -227,3 +227,15 @@
 
 **Next**
 - Three retrievers: keyword, vector, hybrid (vector then graph expansion)
+
+## 2026-12-14: Three retrievers (Phase 3)
+
+**Done**
+- `src/mcp_servers/codegraph/retrieve.py`: `keyword_search` (Neo4j full-text index `function_text` on name and summary; question escaped so it cannot use Lucene syntax), `vector_search` (Qdrant), `hybrid_search` (vector hits, then up to 5 callers, callees and tests each from the graph, each hit says how it was found)
+- New `in_tests` on every Function: test file, `conftest.py`, or inside a `tests`/`test` folder. Retrievers leave test code out by default; it was filling the top results with helpers like `BadFileObj.seek`. 623 of 991 functions are test code.
+- Real repos: "where are cookies from a response saved" -> vector finds `cookies.py:135 extract_cookies_to_jar`, hybrid adds its callers `Session.send`, `HTTPAdapter.build_response`, `resolve_redirects`; keyword misses it. "check that a signature has not expired" -> `TimestampSigner.validate` from vector, `TimestampSigner.unsign` added by graph.
+- Hard case for the benchmark: "retry a request when the connection fails" -- the answer (`HTTPAdapter.__init__`, `max_retries`) is found by none of the three
+- 9 retriever tests + 9 `is_test_code` cases; graph, summaries (from cache) and vectors reloaded
+
+**Next**
+- CodeGraph MCP server: find_symbol, get_callers, impact_analysis, semantic_search

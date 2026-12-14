@@ -4,7 +4,8 @@ Usage: python -m src.ingestion.embed     (after load_neo4j and summarize)
 
 One point per function, in the collection COLLECTION. The point id comes from the repo
 and the function id, so a rerun replaces points instead of adding copies. The payload
-keeps the repo, id, path, name, start and end line, summary and whether it is a test,
+keeps the repo, id, path, name, start and end line, summary, whether it is a test
+and whether it is test code (`in_tests`),
 so a search hit can be cited by file and line. Code is masked for secrets first.
 
 nomic-embed-text expects "search_document: " before stored text and "search_query: "
@@ -33,7 +34,8 @@ Embed = Callable[[list[str]], list[list[float]]]
 READ_FUNCTIONS = """
 MATCH (f:Function {repo: $repo})
 RETURN f.id AS id, f.path AS path, f.name AS name, f.start_line AS start_line,
-       f.end_line AS end_line, f.summary AS summary, f:Test AS is_test
+       f.end_line AS end_line, f.summary AS summary, f:Test AS is_test,
+       f.in_tests AS in_tests
 ORDER BY f.id
 """
 

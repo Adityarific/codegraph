@@ -192,5 +192,7 @@ def test_read_functions_for_embedding(driver, loaded):
     assert rows["pkg/util.py::fmt"] == {
         "id": "pkg/util.py::fmt", "path": "pkg/util.py", "name": "fmt",
         "start_line": 2, "end_line": 3, "summary": "Returns s.", "is_test": False,
+        "in_tests": False,
     }
     assert rows["tests/test_store.py::test_save"]["is_test"] is True
+    assert rows["tests/test_store.py::test_save"]["in_tests"] is True
