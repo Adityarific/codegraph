@@ -198,3 +198,20 @@
 
 **Blockers**
 - Dependency approval
+
+## 2026-12-14: Function summaries (Phase 3)
+
+**Done**
+- Added `langchain-ollama` (approved) and `OLLAMA_URL` in settings (default http://localhost:11434)
+- `src/masking.py`: masks private keys, known token formats and quoted secret assignments before text reaches the model; keeps line breaks
+- `src/ingestion/summarize.py`: one or two sentences per function from `gemma4:e2b`, cached in `data/summaries/<repo>.json` by file SHA-256 and model name, saved after each file; written to `Function.summary` in Neo4j
+- Full run: 991/991 functions summarized (dotenv 194, itsdangerous 106, requests 691) in about 30 minutes; a second run took under a second with 0 model calls
+- Long summaries are cut after the last full sentence (990/991 end on a sentence; one long single sentence stays cut at 300 characters)
+- Checked a random sample of summaries against the code: correct (e.g. `Session.put`, `md5_utf8`, `parse_variables`)
+- Test run: `ruff check .` clean; unit and integration tests pass
+
+**Next**
+- Embed code and summaries into Qdrant with `nomic-embed-text` (768 dimensions)
+
+**Blockers**
+- None

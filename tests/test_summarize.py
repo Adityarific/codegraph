@@ -165,3 +165,24 @@ def test_real_local_model_writes_a_summary():
     assert answer
     assert "\n" not in answer
     assert any(word in answer.lower() for word in ("sum", "add"))
+
+
+def test_long_summary_is_cut_at_a_sentence_end():
+    text = "First sentence is here. " + "word " * 100
+    assert clean_summary(text) == "First sentence is here."
+
+
+def test_cached_summaries_are_cleaned_again(repo, tmp_path):
+    cache = SummaryCache(tmp_path / "cache.json")
+    run(repo, FakeModel(), cache)
+    path = "pkg/a.py"
+    cache.data[path]["summaries"]["one"] = "Short one. " + "x" * 400
+    summaries, asked = run(repo, FakeModel(), cache)
+    assert asked == 0
+    assert summaries["pkg/a.py::one"] == "Short one."
+
+
+def test_summary_cut_at_exactly_the_limit_is_trimmed_to_a_sentence():
+    text = "Done here. " + "y" * (MAX_SUMMARY - len("Done here. "))  # cut by an older run
+    assert len(text) == MAX_SUMMARY
+    assert clean_summary(text) == "Done here."

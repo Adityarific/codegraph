@@ -21,7 +21,7 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 - [x] Parse each repository: functions, classes, calls, imports and tests
 - [x] Load the result into Neo4j and spot-check about 20 functions by hand (`docs/spotcheck.md`: 0 wrong edges, 13/20 fully correct, 7/20 only known-limit misses)
 - [x] Add commit history so each file links to the commits that changed it (renames followed; 66/72 files match `git log --follow` exactly, rest explained)
-- [ ] Summarize each function with the local model (`gemma4:e2b` via Ollama), cached by file hash
+- [x] Summarize each function with the local model (`gemma4:e2b` via Ollama), cached by file hash (991/991; rerun asks the model 0 times)
 - [ ] Embed code chunks and summaries into Qdrant (`nomic-embed-text`, 768 dimensions)
 - [ ] Build three retrievers: keyword, vector, hybrid (vector then graph expansion)
 - [ ] Expose `find_symbol`, `get_callers`, `impact_analysis`, `semantic_search` as the CodeGraph MCP server

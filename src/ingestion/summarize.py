@@ -55,9 +55,16 @@ def build_prompt(path: str, name: str, code: str) -> str:
 
 
 def clean_summary(text: str) -> str:
-    """One line, no surrounding quotes, at most MAX_SUMMARY characters."""
+    """One line, no surrounding quotes, at most MAX_SUMMARY characters.
+
+    A summary that is too long is cut after its last full sentence, if it has one.
+    """
     text = re.sub(r"\s+", " ", text).strip().strip("\"'`").strip()
-    return text[:MAX_SUMMARY]
+    if len(text) < MAX_SUMMARY or (len(text) == MAX_SUMMARY and text.endswith(".")):
+        return text
+    text = text[:MAX_SUMMARY]
+    end = text.rfind(". ")
+    return text[: end + 1] if end > 0 else text
 
 
 class SummaryCache:
@@ -105,7 +112,7 @@ def summarize_repo(
             asked += len(functions)
             progress(f"{file.path}: {len(functions)} functions")
         for name, summary in summaries.items():
-            all_summaries[function_id(file.path, name)] = summary
+            all_summaries[function_id(file.path, name)] = clean_summary(summary)
     return all_summaries, asked
 
 
