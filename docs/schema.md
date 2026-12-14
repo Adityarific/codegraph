@@ -38,7 +38,7 @@ numbers, so any answer built from the graph can cite file and line.
 ## Rules and known limits
 
 - **Only resolved calls become edges.** `print`, `os.path.join` and other calls outside the repository get no CALLS edge. Matching a call name to a function (`self.save` → `Store.save`) is done in Phase 3, and calls it cannot match are skipped, not guessed.
-- **Module-level calls have no caller.** CALLS links two functions, so a call made at module level (including inside a decorator, e.g. `@click.option(default=f())`) is not in the graph. Calls on variables (`obj.save()`), inherited methods and constructors are not matched either (see `src/ingestion/resolve.py`).
+- **Module-level calls have no caller.** CALLS links two functions, so a call made at module level (including inside a decorator, e.g. `@click.option(default=f())`) is not in the graph. Calls on variables (`obj.save()`), inherited methods (including `super().method()`) and constructors are not matched either (see `src/ingestion/resolve.py`).
 - **Redefined names keep the last definition.** `@typing.overload` stubs and `if`/`else` versions of the same function become one node: the last one, as in Python.
 - **External imports are not nodes.** A file's imports of outside packages are stored as a list property `external_imports` on the File.
 - **TESTS is a heuristic.** It only sees direct calls from the test, so a function reached through helpers or fixtures is missed. The evaluation reports this limit.

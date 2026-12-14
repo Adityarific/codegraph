@@ -6,6 +6,16 @@ Expected misses (known limits): calls on variables (`obj.save()`), inherited
 methods, constructors, and calls made at module level (including inside
 decorators, e.g. `@click.option(default=f())`) are not in the graph.
 
+## Result (checked 2026-12-14)
+
+- **Wrong edges: 0.** All 71 edges listed below (47 callers, 24 calls) exist in the code at the stated line.
+- **Fully correct: 13 of 20** (#1, 2, 7, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20).
+- **Missing only what the known limits predict: 7 of 20** (#3, 4, 5, 6, 8, 9, 15): calls in decorators, methods on variables, constructors, `super()`.
+- **Misses caused by a bug: 0.**
+- Not calls, correctly absent: functions passed as values, pytest fixtures, dunder methods Python calls itself, code inside strings and docstrings.
+- An unticked box below means a known-limit miss, explained in its notes.
+- Rerunning `python -m eval.spot_check` overwrites this file.
+
 ## theskumar/python-dotenv
 
 ### 1. `tests/test_main.py::test_rewrite_read_only_file_leaves_no_temp_file.replace`
@@ -17,7 +27,7 @@ Graph says it is **called by**:
 Graph says it **calls**:
 - `tests/test_main.py::windows_read_only_semantics` at line 294
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [x] Callers correct   - [x] Calls correct   Notes: Correct. `replace` is never called: it is passed as a value (`side_effect=replace`, line 305). Its one repo call, `windows_read_only_semantics` (294), is in the graph.
 
 ### 2. `src/dotenv/main.py::DotEnv._get_stream`
 Defined at `src/dotenv/main.py:65-77`. Find real callers with: `grep -rn "_get_stream(" data/repos/theskumar__python-dotenv`
@@ -28,7 +38,7 @@ Graph says it is **called by**:
 Graph says it **calls**:
 - `src/dotenv/main.py::_is_file_or_fifo` at line 66
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [x] Callers correct   - [x] Calls correct   Notes: Correct. `open`, `logger.info`, `io.StringIO` are outside the repo.
 
 ### 3. `src/dotenv/cli.py::enumerate_env`
 Defined at `src/dotenv/cli.py:25-36`. Find real callers with: `grep -rn "enumerate_env(" data/repos/theskumar__python-dotenv`
@@ -39,7 +49,7 @@ Graph says it is **called by**:
 Graph says it **calls**:
 - (none)
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [ ] Callers correct   - [x] Calls correct   Notes: Known limit: only caller is in a decorator, `@click.option(default=enumerate_env())` (cli.py:43). Calls only `os.`.
 
 ### 4. `src/dotenv/parser.py::Position.advance`
 Defined at `src/dotenv/parser.py:62-64`. Find real callers with: `grep -rn "advance(" data/repos/theskumar__python-dotenv`
@@ -50,7 +60,7 @@ Graph says it is **called by**:
 Graph says it **calls**:
 - (none)
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [ ] Callers correct   - [x] Calls correct   Notes: Known limit: callers are `self.position.advance(...)` (parser.py:96, 103), a method on a variable. Calls only `len`, `re.findall`.
 
 ### 5. `src/dotenv/main.py::set_key`
 Defined at `src/dotenv/main.py:224-285`. Find real callers with: `grep -rn "set_key(" data/repos/theskumar__python-dotenv`
@@ -58,7 +68,7 @@ Defined at `src/dotenv/main.py:224-285`. Find real callers with: `grep -rn "set_
 Graph says it is **called by**:
 - `src/dotenv/cli.py::set_value` at line 131
 - `tests/test_main.py::test_set_key_no_file` at line 22
-- `tests/test_main.py::test_set_key` at line 54
+- `tests/test_main.py::test_set_tkey` at line 54
 - `tests/test_main.py::test_set_key_round_trips` at line 79
 - `tests/test_main.py::test_set_key_round_trips` at line 80
 - `tests/test_main.py::test_set_key_encoding` at line 90
@@ -78,7 +88,7 @@ Graph says it **calls**:
 - `src/dotenv/parser.py::parse_stream` at line 273
 - `src/dotenv/main.py::with_warn_for_invalid_lines` at line 273
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [ ] Callers correct   - [x] Calls correct   Notes: Known limit: 16 of 18 callers found; the 2 missing (test_main.py:281, 322) are inside `@pytest.mark.parametrize(...)` decorators.
 
 ### 6. `src/dotenv/main.py::load_dotenv`
 Defined at `src/dotenv/main.py:431-479`. Find real callers with: `grep -rn "load_dotenv(" data/repos/theskumar__python-dotenv`
@@ -105,7 +115,7 @@ Graph says it **calls**:
 - `src/dotenv/main.py::_load_dotenv_disabled` at line 462
 - `src/dotenv/main.py::find_dotenv` at line 469
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [x] Callers correct   - [ ] Calls correct   Notes: Callers correct: grep's other 3 hits (test_zip_imports.py:51, 73; test_main.py:855) are code inside strings. Known limit on calls: `DotEnv(...)` (constructor, 471) and `dotenv.set_as_environment_variables()` (method on a variable, 479).
 
 ### 7. `src/dotenv/main.py::DotEnv.parse`
 Defined at `src/dotenv/main.py:95-99`. Find real callers with: `grep -rn "parse(" data/repos/theskumar__python-dotenv`
@@ -118,7 +128,7 @@ Graph says it **calls**:
 - `src/dotenv/parser.py::parse_stream` at line 97
 - `src/dotenv/main.py::with_warn_for_invalid_lines` at line 97
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [x] Callers correct   - [x] Calls correct   Notes: Correct. Only caller is `self.parse()` (main.py:84).
 
 ## pallets/itsdangerous
 
@@ -133,7 +143,7 @@ Graph says it **calls**:
 - `src/itsdangerous/encoding.py::want_bytes` at line 211
 - `src/itsdangerous/serializer.py::is_text_serializer` at line 220
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [ ] Callers correct   - [x] Calls correct   Notes: Known limit: only reached through the constructor `Serializer(...)`. All 3 repo calls found; `list` is a builtin.
 
 ### 9. `src/itsdangerous/exc.py::BadSignature.__init__`
 Defined at `src/itsdangerous/exc.py:25-33`. Find real callers with: `grep -rn "__init__(" data/repos/pallets__itsdangerous`
@@ -144,7 +154,7 @@ Graph says it is **called by**:
 Graph says it **calls**:
 - (none)
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [ ] Callers correct   - [ ] Calls correct   Notes: Known limit: reached through `BadSignature(...)` (constructor) and `super().__init__` in subclasses (exc.py:47, 81); its own `super().__init__` (26) is not matched either.
 
 ### 10. `tests/test_itsdangerous/test_serializer.py::TestSerializer.serializer`
 Defined at `tests/test_itsdangerous/test_serializer.py:41-42`. Find real callers with: `grep -rn "serializer(" data/repos/pallets__itsdangerous`
@@ -155,7 +165,7 @@ Graph says it is **called by**:
 Graph says it **calls**:
 - (none)
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [x] Callers correct   - [x] Calls correct   Notes: Correct. A pytest fixture: pytest passes it in by name, nothing calls it. `serializer_factory()` is a parameter.
 
 ### 11. `src/itsdangerous/encoding.py::bytes_to_int`
 Defined at `src/itsdangerous/encoding.py:53-54`. Find real callers with: `grep -rn "bytes_to_int(" data/repos/pallets__itsdangerous`
@@ -167,7 +177,7 @@ Graph says it is **called by**:
 Graph says it **calls**:
 - (none)
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [x] Callers correct   - [x] Calls correct   Notes: Correct: 2 real callers. `_bytes_to_int` is a variable (struct unpack), not a function.
 
 ### 12. `src/itsdangerous/encoding.py::base64_encode`
 Defined at `src/itsdangerous/encoding.py:20-25`. Find real callers with: `grep -rn "base64_encode(" data/repos/pallets__itsdangerous`
@@ -181,7 +191,7 @@ Graph says it is **called by**:
 Graph says it **calls**:
 - `src/itsdangerous/encoding.py::want_bytes` at line 24
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [x] Callers correct   - [x] Calls correct   Notes: Correct: 4 real callers; calls `want_bytes` (24); `base64.` is outside the repo.
 
 ### 13. `tests/test_itsdangerous/test_url_safe.py::TestURLSafeSerializer.value`
 Defined at `tests/test_itsdangerous/test_url_safe.py:17-18`. Find real callers with: `grep -rn "value(" data/repos/pallets__itsdangerous`
@@ -192,7 +202,7 @@ Graph says it is **called by**:
 Graph says it **calls**:
 - (none)
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [x] Callers correct   - [x] Calls correct   Notes: Correct. A pytest fixture, never called directly.
 
 ## psf/requests
 
@@ -208,7 +218,7 @@ Graph says it is **called by**:
 Graph says it **calls**:
 - `src/requests/help.py::_implementation` at line 80
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [x] Callers correct   - [x] Calls correct   Notes: Correct: 4 real callers; only repo call is `_implementation` (80); `platform.`, `getattr` are outside.
 
 ### 15. `src/requests/models.py::PreparedRequest.prepare`
 Defined at `src/requests/models.py:424-451`. Find real callers with: `grep -rn "prepare(" data/repos/psf__requests`
@@ -225,7 +235,7 @@ Graph says it **calls**:
 - `src/requests/models.py::PreparedRequest.prepare_auth` at line 445
 - `src/requests/models.py::PreparedRequest.prepare_hooks` at line 451
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [ ] Callers correct   - [x] Calls correct   Notes: Known limit: callers are `p.prepare(...)` on a variable (sessions.py:541, models.py:363); models.py:308, 390 are docstring examples. All 7 `self.prepare_*` calls found.
 
 ### 16. `tests/test_lowlevel.py::test_chunked_encoding_error.incomplete_chunked_response_handler`
 Defined at `tests/test_lowlevel.py:42-51`. Find real callers with: `grep -rn "incomplete_chunked_response_handler(" data/repos/psf__requests`
@@ -236,7 +246,7 @@ Graph says it is **called by**:
 Graph says it **calls**:
 - `tests/testserver/server.py::consume_socket_content` at line 43
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [x] Callers correct   - [x] Calls correct   Notes: Correct. Passed as a value to `Server(...)` (line 54), never called. `sock.send` is a method on a variable.
 
 ### 17. `tests/test_requests.py::TestRequests.test_session_hooks_are_overridden_by_request_hooks.hook1`
 Defined at `tests/test_requests.py:1212-1213`. Find real callers with: `grep -rn "hook1(" data/repos/psf__requests`
@@ -247,7 +257,7 @@ Graph says it is **called by**:
 Graph says it **calls**:
 - (none)
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [x] Callers correct   - [x] Calls correct   Notes: Correct. Passed in a hooks dict (line 1221), never called.
 
 ### 18. `src/requests/adapters.py::HTTPAdapter.__setstate__`
 Defined at `src/requests/adapters.py:226-237`. Find real callers with: `grep -rn "__setstate__(" data/repos/psf__requests`
@@ -258,7 +268,7 @@ Graph says it is **called by**:
 Graph says it **calls**:
 - `src/requests/adapters.py::HTTPAdapter.init_poolmanager` at line 235
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [x] Callers correct   - [x] Calls correct   Notes: Correct. Called implicitly by pickle, never by name. Calls `self.init_poolmanager` (235).
 
 ### 19. `tests/test_requests.py::TestRequests.test_post_getattr_proxy_read_only.ReadProxy.__getattr__`
 Defined at `tests/test_requests.py:1107-1110`. Find real callers with: `grep -rn "__getattr__(" data/repos/psf__requests`
@@ -269,7 +279,7 @@ Graph says it is **called by**:
 Graph says it **calls**:
 - (none)
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [x] Callers correct   - [x] Calls correct   Notes: Correct. Called implicitly by attribute access, never by name.
 
 ### 20. `src/requests/cookies.py::create_cookie`
 Defined at `src/requests/cookies.py:494-528`. Find real callers with: `grep -rn "create_cookie(" data/repos/psf__requests`
@@ -282,4 +292,4 @@ Graph says it is **called by**:
 Graph says it **calls**:
 - (none)
 
-- [ ] Callers correct   - [ ] Calls correct   Missing or wrong: ___
+- [x] Callers correct   - [x] Calls correct   Notes: Correct: 3 real callers (cookies.py:246, 543, 599); 519 is inside a string. Calls only builtins and `cookielib.`.

@@ -150,3 +150,21 @@
 
 **Blockers**
 - Spot-check needs a human
+
+## 2026-12-14: Spot-check done, load task closed (Phase 3)
+
+**Done**
+- `docs/spotcheck.md` checked against the code for all 20 functions (Aditya did #1-7, corrected and completed with Claude):
+  - 0 wrong edges among the 71 listed (47 callers, 24 calls)
+  - 13/20 fully correct; 7/20 miss only what the known limits predict (decorator calls, methods on variables, constructors, `super()`)
+  - 0 misses caused by a bug
+  - Correctly absent (not calls): functions passed as values, pytest fixtures, dunder methods Python calls itself, code inside strings
+- `super()` named explicitly in the known limits (schema.md, resolve.py)
+- Test run: `ruff check .` clean, `pytest` 106 passed, `pytest -m integration` 13 passed
+
+**Next**
+- Add commit history: File -[:MODIFIED_IN]-> Commit
+- Open decision: simple variable-type tracking to cover `x = Class(...); x.method()`
+
+**Blockers**
+- None

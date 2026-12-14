@@ -10,8 +10,8 @@ gives None and is skipped, never guessed. Rules, tried in order:
   mod.f()            a function in a module imported with `import mod` (or an alias)
 
 Imports through a package `__init__.py` (re-exports) are followed a few levels.
-Known limits: inherited methods, calls on objects in variables (`obj.save()`), and
-calls to classes (constructors) are not matched.
+Known limits: inherited methods (including `super().m()`), calls on objects in
+variables (`obj.save()`), and calls to classes (constructors) are not matched.
 """
 
 from src.ingestion.parse_repo import FileInfo, RepoInfo

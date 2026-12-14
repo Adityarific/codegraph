@@ -18,7 +18,7 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 
 - [x] Choose 2 or 3 small open-source Python repositories that have tests and CI (`eval/repos.toml`: python-dotenv, itsdangerous, requests, pinned commits)
 - [x] Parse each repository: functions, classes, calls, imports and tests
-- [ ] Load the result into Neo4j and spot-check about 20 functions by hand
+- [x] Load the result into Neo4j and spot-check about 20 functions by hand (`docs/spotcheck.md`: 0 wrong edges, 13/20 fully correct, 7/20 only known-limit misses)
 - [ ] Add commit history so each file links to the commits that changed it
 - [ ] Summarize each function with a cheap model, cached by file hash
 - [ ] Embed code chunks and summaries into Qdrant
