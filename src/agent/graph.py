@@ -251,6 +251,15 @@ def codegraph_server_config() -> dict:
                           "cwd": str(project_root)}}
 
 
+def run_config(settings, repo: str) -> dict:
+    """LangGraph run settings: step limit, and the masked LangSmith tracer if a key is set."""
+    from src.tracing import build_tracer
+
+    tracer = build_tracer(settings)
+    return {"recursion_limit": 60, "run_name": "codegraph-agent",
+            "metadata": {"repo": repo}, "callbacks": [tracer] if tracer else []}
+
+
 async def ask(question: str, repo: str) -> State:
     """Answer one question with the local model and the real CodeGraph tools."""
     from langchain_mcp_adapters.client import MultiServerMCPClient
@@ -264,7 +273,12 @@ async def ask(question: str, repo: str) -> State:
     model = ChatOllama(model=settings.llm_model, base_url=settings.ollama_url,
                        reasoning=False, temperature=0)
     agent = build_agent(model, tools, repo_root=clone_path)
-    return await agent.ainvoke({"repo": repo, "question": question}, {"recursion_limit": 60})
+    config = run_config(settings, repo)
+    try:
+        return await agent.ainvoke({"repo": repo, "question": question}, config)
+    finally:
+        for tracer in config["callbacks"]:
+            tracer.wait_for_futures()  # send the trace before returning
 
 
 def main() -> None:

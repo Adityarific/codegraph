@@ -47,3 +47,14 @@ def test_ollama_url_has_a_local_default(fake_env):
     assert load_settings(fake_env).ollama_url == "http://localhost:11434"
     fake_env["OLLAMA_URL"] = "http://ollama:11434"
     assert load_settings(fake_env).ollama_url == "http://ollama:11434"
+
+
+def test_langsmith_settings(fake_env):
+    settings = load_settings(fake_env)
+    assert settings.langsmith_api_key == ""
+    assert settings.langsmith_project == "codegraph"
+    fake_env["LANGSMITH_API_KEY"] = "lsv2_pt_secret-key-123"
+    fake_env["LANGSMITH_PROJECT"] = "other"
+    settings = load_settings(fake_env)
+    assert settings.langsmith_project == "other"
+    assert "lsv2_pt_secret-key-123" not in repr(settings)

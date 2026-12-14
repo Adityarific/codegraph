@@ -30,6 +30,8 @@ class Settings:
     github_token: str = field(repr=False)
     target_repo: str
     ollama_url: str
+    langsmith_api_key: str = field(repr=False)
+    langsmith_project: str
 
 
 def _read(env: Mapping[str, str], name: str) -> str:
@@ -61,4 +63,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         github_token=_read(env, "GITHUB_TOKEN"),
         target_repo=_read(env, "TARGET_REPO"),
         ollama_url=_read(env, "OLLAMA_URL") or "http://localhost:11434",
+        langsmith_api_key=_read(env, "LANGSMITH_API_KEY"),
+        langsmith_project=_read(env, "LANGSMITH_PROJECT") or "codegraph",
     )

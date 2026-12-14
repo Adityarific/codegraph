@@ -299,3 +299,15 @@
 
 **Blockers**
 - LangSmith key, GitHub token
+
+## 2026-12-14: LangSmith tracing (Phase 4)
+
+**Done**
+- User added GITHUB_TOKEN and LANGSMITH_API_KEY to .env; both checked without printing them (GitHub: 5000 requests/hour, so the token is used)
+- `src/tracing.py`: LangSmith tracer whose client masks every input and output (`hide_inputs`/`hide_outputs` = `mask_trace`). Off when no key. LANGSMITH_TRACING is never set, so nothing unmasked is sent automatically.
+- Agent runs pass the tracer (`run_config` in `src/agent/graph.py`): one trace per question, with every graph step, model call and tool call
+- Checked live: a question containing `password = "hunter2-very-secret"` gave a trace with 8 chain, 3 llm and 2 tool runs; the secret appears nowhere, `[MASKED]` in its place. An integration test sends a run with a fake secret and reads it back masked.
+- Settings: `langsmith_api_key` (hidden from repr), `langsmith_project` (default `codegraph`)
+
+**Next**
+- GitHub MCP read tools

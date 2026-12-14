@@ -223,3 +223,18 @@ def test_system_prompt_says_which_tool_fits_which_question(root):
     system = str(model.calls[1][1][0].content)
     assert "impact_analysis" in system and "break" in system
     assert "get_callers" in system and "call" in system
+
+
+def test_run_config_adds_the_masked_tracer_only_with_a_key(fake_env):
+    from src.agent.graph import run_config
+    from src.config import load_settings
+    from src.tracing import mask_trace
+
+    plain = run_config(load_settings(fake_env), "x/y")
+    assert plain["callbacks"] == []
+    assert plain["recursion_limit"] >= 2 * MAX_TOOL_ROUNDS + 6
+    fake_env["LANGSMITH_API_KEY"] = "lsv2_pt_fake"
+    traced = run_config(load_settings(fake_env), "x/y")
+    [tracer] = traced["callbacks"]
+    assert tracer.client._hide_inputs is mask_trace
+    assert traced["metadata"] == {"repo": "x/y"}
