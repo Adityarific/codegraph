@@ -100,3 +100,27 @@
 
 **Blockers**
 - Repository choice needs a decision (and the teacher question on using open-source repos)
+
+## 2026-12-14: Repositories chosen and parsed (Phase 3)
+
+**Done**
+- `eval/repos.toml`: python-dotenv, itsdangerous, requests, each pinned to a commit
+- `src/ingestion/clone.py`: clones with the git command (no new dependency) into `data/repos/` (ignored by git) at the pinned commit; checks names and commits before they reach git; safe to rerun
+- `src/ingestion/parse_python.py`: now also records classes and imports (`parse_module`); `parse_source` unchanged
+- `src/ingestion/parse_repo.py`: walks a repository, one FileInfo per file, marks test functions, skips hidden/venv/build folders, lists unparseable files instead of stopping
+- Real run, 0 files skipped:
+
+  | Repo | Files | Functions | Classes | Calls | Imports | Tests |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | python-dotenv | 20 | 194 | 12 | 747 | 137 | 107 |
+  | itsdangerous | 15 | 115 | 29 | 314 | 127 | 37 |
+  | requests | 37 | 711 | 96 | 2422 | 591 | 347 |
+
+  Test counts match a plain `grep 'def test_'` exactly.
+- 28 new tests (12 clone, 6 parser, 10 repo walk). Test run: `ruff check .` clean, `pytest` 70 passed, `pytest -m integration` 8 passed
+
+**Next**
+- Load into Neo4j: match call names to real functions, then spot-check about 20 functions by hand
+
+**Blockers**
+- None

@@ -26,6 +26,27 @@ class FunctionInfo:
     calls: list[CallInfo] = field(default_factory=list)
 
 
+@dataclass
+class ClassInfo:
+    name: str  # qualified, e.g. "Store", "Outer.Inner"
+    start_line: int  # the line with `class`
+    end_line: int
+
+
+@dataclass
+class ImportInfo:
+    module: str  # "os.path", or with leading dots when relative: ".", "..compat"
+    name: str | None  # the imported name for `from x import name`, else None
+    line: int
+
+
+@dataclass
+class ModuleInfo:
+    functions: list[FunctionInfo]
+    classes: list[ClassInfo]
+    imports: list[ImportInfo]
+
+
 def _dotted_name(node: ast.expr) -> str | None:
     """Turn `a`, `a.b` or `a.b.c` into a string. Anything else gives None."""
     if isinstance(node, ast.Name):
@@ -36,16 +57,20 @@ def _dotted_name(node: ast.expr) -> str | None:
     return None
 
 
-class _FunctionCollector(ast.NodeVisitor):
+class _ModuleCollector(ast.NodeVisitor):
     """Walks the tree, keeping track of which class or function we are inside."""
 
     def __init__(self) -> None:
         self.functions: list[FunctionInfo] = []
+        self.classes: list[ClassInfo] = []
+        self.imports: list[ImportInfo] = []
         self._scope: list[str] = []  # names of enclosing classes and functions
         self._open: list[FunctionInfo] = []  # enclosing functions, innermost last
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
         self._visit_all(node.decorator_list + node.bases + node.keywords)
+        name = ".".join(self._scope + [node.name])
+        self.classes.append(ClassInfo(name, node.lineno, node.end_lineno or node.lineno))
         self._scope.append(node.name)
         self._visit_all(node.body)
         self._scope.pop()
@@ -75,16 +100,30 @@ class _FunctionCollector(ast.NodeVisitor):
         if self._open and name:
             self._open[-1].calls.append(CallInfo(name, node.lineno))
 
+    def visit_Import(self, node: ast.Import) -> None:
+        for alias in node.names:
+            self.imports.append(ImportInfo(alias.name, None, node.lineno))
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+        module = "." * node.level + (node.module or "")
+        for alias in node.names:
+            self.imports.append(ImportInfo(module, alias.name, node.lineno))
+
     def _visit_all(self, nodes: list) -> None:
         for node in nodes:
             self.visit(node)
 
 
+def parse_module(source: str) -> ModuleInfo:
+    """Return the functions (with calls), classes and imports in the source, in order."""
+    collector = _ModuleCollector()
+    collector.visit(ast.parse(source))
+    return ModuleInfo(collector.functions, collector.classes, collector.imports)
+
+
 def parse_source(source: str) -> list[FunctionInfo]:
     """Return every function in the source, in order, with its calls."""
-    collector = _FunctionCollector()
-    collector.visit(ast.parse(source))
-    return collector.functions
+    return parse_module(source).functions
 
 
 def parse_file(path: str | Path) -> list[FunctionInfo]:

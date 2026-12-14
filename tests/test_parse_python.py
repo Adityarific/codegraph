@@ -2,7 +2,7 @@ from textwrap import dedent
 
 import pytest
 
-from src.ingestion.parse_python import main, parse_file, parse_source
+from src.ingestion.parse_python import main, parse_file, parse_module, parse_source
 
 
 def parse(code: str):
@@ -176,3 +176,83 @@ def test_main_prints_functions_and_calls(tmp_path, capsys):
     output = capsys.readouterr().out
     assert "hello (lines 1-2)" in output
     assert "print (line 2)" in output
+
+
+# --- classes and imports (parse_module) ---
+
+
+def module(code: str):
+    return parse_module(dedent(code))
+
+
+def test_parse_module_keeps_functions():
+    result = module(
+        """
+        def run():
+            go()
+        """
+    )
+    assert [function.name for function in result.functions] == ["run"]
+
+
+def test_classes_with_lines_and_nested_names():
+    result = module(
+        """
+        class Outer:
+            class Inner:
+                pass
+
+            def method(self):
+                pass
+        """
+    )
+    assert [(c.name, c.start_line, c.end_line) for c in result.classes] == [
+        ("Outer", 2, 7),
+        ("Outer.Inner", 3, 4),
+    ]
+
+
+def test_plain_imports():
+    result = module(
+        """
+        import os
+        import os.path as p, json
+        """
+    )
+    assert [(i.module, i.name, i.line) for i in result.imports] == [
+        ("os", None, 2),
+        ("os.path", None, 3),
+        ("json", None, 3),
+    ]
+
+
+def test_from_imports_keep_each_name():
+    result = module("from collections import OrderedDict, deque\n")
+    assert [(i.module, i.name) for i in result.imports] == [
+        ("collections", "OrderedDict"),
+        ("collections", "deque"),
+    ]
+
+
+def test_relative_imports_keep_their_dots():
+    result = module(
+        """
+        from . import utils
+        from ..compat import urlparse
+        """
+    )
+    assert [(i.module, i.name) for i in result.imports] == [
+        (".", "utils"),
+        ("..compat", "urlparse"),
+    ]
+
+
+def test_imports_inside_functions_are_recorded():
+    result = module(
+        """
+        def load():
+            import json
+            return json.loads("{}")
+        """
+    )
+    assert [(i.module, i.line) for i in result.imports] == [("json", 3)]
