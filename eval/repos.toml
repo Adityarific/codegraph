@@ -1,0 +1,19 @@
+# The open-source Python repositories CodeGraph is built and evaluated on.
+# Each is pinned to one commit so the graph and the benchmark answers never drift.
+# Chosen 2026-12-14: two small repos that are easy to check by hand, one medium repo
+# with a richer call graph. All have tests and GitHub Actions CI.
+
+[[repo]]
+name = "theskumar/python-dotenv"
+commit = "4fbc6ff07215367ece731006855e732d1405992c"  # 2026-11-09
+license = "BSD-3-Clause"
+
+[[repo]]
+name = "pallets/itsdangerous"
+commit = "672971d66a2ef9f85151e53283113f33d642dabd"  # 2025-06-14
+license = "BSD-3-Clause"
+
+[[repo]]
+name = "psf/requests"
+commit = "76dfda3dbbe33933fa68700320ad889a3b97aa6a"  # 2026-12-03
+license = "Apache-2.0"

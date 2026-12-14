@@ -16,7 +16,7 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 
 ## Phase 3: Code graph and retrieval
 
-- [ ] Choose 2 or 3 small open-source Python repositories that have tests and CI
+- [x] Choose 2 or 3 small open-source Python repositories that have tests and CI (`eval/repos.toml`: python-dotenv, itsdangerous, requests, pinned commits)
 - [ ] Parse each repository: functions, classes, calls, imports and tests
 - [ ] Load the result into Neo4j and spot-check about 20 functions by hand
 - [ ] Add commit history so each file links to the commits that changed it
