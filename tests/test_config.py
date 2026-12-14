@@ -41,3 +41,9 @@ def test_error_message_does_not_leak_other_secrets(fake_env):
     with pytest.raises(MissingSettingError) as error:
         load_settings(fake_env)
     assert "test-password-123" not in str(error.value)
+
+
+def test_ollama_url_has_a_local_default(fake_env):
+    assert load_settings(fake_env).ollama_url == "http://localhost:11434"
+    fake_env["OLLAMA_URL"] = "http://ollama:11434"
+    assert load_settings(fake_env).ollama_url == "http://ollama:11434"

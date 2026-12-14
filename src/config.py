@@ -29,6 +29,7 @@ class Settings:
     llm_api_key: str = field(repr=False)
     github_token: str = field(repr=False)
     target_repo: str
+    ollama_url: str
 
 
 def _read(env: Mapping[str, str], name: str) -> str:
@@ -59,4 +60,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         llm_api_key=_read(env, "LLM_API_KEY"),
         github_token=_read(env, "GITHUB_TOKEN"),
         target_repo=_read(env, "TARGET_REPO"),
+        ollama_url=_read(env, "OLLAMA_URL") or "http://localhost:11434",
     )

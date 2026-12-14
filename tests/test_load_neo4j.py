@@ -8,6 +8,7 @@ import pytest
 
 from src.config import MissingSettingError, load_settings
 from src.ingestion.load_neo4j import delete_repo, load_repo
+from src.ingestion.summarize import write_summaries
 from src.mcp_servers.codegraph.queries import Caller, connect, get_callers
 
 pytestmark = pytest.mark.integration
@@ -165,3 +166,17 @@ def test_commit_history_is_loaded(driver, tmp_path):
         assert records[0]["recent_commits"] == [first]
     finally:
         delete_repo(driver, repo)
+
+
+def test_summaries_are_written_to_function_nodes(driver, loaded):
+    repo, _ = loaded
+    write_summaries(driver, repo, {"pkg/util.py::fmt": "Returns the string unchanged."})
+    records, _, _ = driver.execute_query(
+        "MATCH (f:Function {repo: $repo}) RETURN f.id AS id, f.summary AS summary ORDER BY id",
+        repo=repo,
+    )
+    assert {r["id"]: r["summary"] for r in records} == {
+        "pkg/store.py::Store.save": None,
+        "pkg/util.py::fmt": "Returns the string unchanged.",
+        "tests/test_store.py::test_save": None,
+    }

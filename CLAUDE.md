@@ -22,6 +22,7 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 - Lint: `ruff check .`
 - Clone repos: `python -m src.ingestion.clone`
 - Load graph: `python -m src.ingestion.load_neo4j`
+- Summaries (after loading; needs Ollama): `python -m src.ingestion.summarize`
 - Spot-check sheet: `python -m eval.spot_check`
 - Integration tests (need Docker): `pytest -m integration`
 - Benchmark: `python -m eval.run`

@@ -17,7 +17,7 @@ approves the diff.
 
 ## Setup
 
-Needs Python 3.11+ and Docker.
+Needs Python 3.11+, Docker, and Ollama with `gemma4:e2b` and `nomic-embed-text` pulled.
 
 ```bash
 python3.11 -m venv .venv
@@ -37,6 +37,7 @@ docker compose up -d        # Neo4j and Qdrant
 | Lint | `ruff check .` |
 | Clone the chosen repos | `python -m src.ingestion.clone` |
 | Load them into Neo4j | `python -m src.ingestion.load_neo4j` |
+| Summarize functions (local Ollama) | `python -m src.ingestion.summarize` |
 | Make the spot-check sheet | `python -m eval.spot_check` |
 | Benchmark | `python -m eval.run` (later) |
 
