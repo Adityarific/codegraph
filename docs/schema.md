@@ -1,0 +1,76 @@
+# CodeGraph graph schema
+
+One repository becomes one graph in Neo4j. Every code node keeps its file path and line
+numbers, so any answer built from the graph can cite file and line.
+
+```
+(:File)-[:CONTAINS]->(:Class)-[:CONTAINS]->(:Function)
+(:File)-[:CONTAINS]->(:Function)
+(:Function)-[:CALLS {line}]->(:Function)
+(:File)-[:IMPORTS {line}]->(:File)
+(:Test)-[:TESTS]->(:Function)
+(:File)-[:MODIFIED_IN]->(:Commit)
+```
+
+## Nodes
+
+| Label | Key (`id`) | Properties | Example `id` |
+| --- | --- | --- | --- |
+| File | repo-relative path | `path`, `hash` (content hash, for caching summaries) | `src/store.py` |
+| Class | `path::Name` | `name`, `path`, `start_line`, `end_line` | `src/store.py::Store` |
+| Function | `path::qualified_name` | `name`, `path`, `start_line`, `end_line`, `summary` (Phase 3) | `src/store.py::Store.save` |
+| Test | same as Function | a Function that is a test also gets the `Test` label | `tests/test_store.py::test_save` |
+| Commit | full SHA | `sha`, `message`, `author`, `date` | `5b64e5a…` |
+
+- `qualified_name` is what `src/ingestion/parse_python.py` already produces: `run`, `Store.save`, `outer.inner`.
+- A test is a function named `test_*` inside a file named `test_*.py` or `*_test.py`. It keeps the `Function` label and gets `Test` as a second label, so it can still be found by name.
+
+## Relationships
+
+| Type | From → To | Properties | Meaning |
+| --- | --- | --- | --- |
+| CONTAINS | File → Class, File → Function, Class → Function | none | Where something is defined (structural, needed for citations) |
+| CALLS | Function → Function | `line` | A call inside the caller's body, at that line |
+| IMPORTS | File → File | `line` | An import of another module **in the same repository** |
+| TESTS | Test → Function | none | The test calls this function directly |
+| MODIFIED_IN | File → Commit | none | This commit changed the file |
+
+## Rules and known limits
+
+- **Only resolved calls become edges.** `print`, `os.path.join` and other calls outside the repository get no CALLS edge. Matching a call name to a function (`self.save` → `Store.save`) is done in Phase 3, and calls it cannot match are skipped, not guessed.
+- **External imports are not nodes.** A file's imports of outside packages are stored as a list property `external_imports` on the File.
+- **TESTS is a heuristic.** It only sees direct calls from the test, so a function reached through helpers or fixtures is missed. The evaluation reports this limit.
+- **One graph per repository.** Every node also has a `repo` property (`owner/name`), and each `id` is unique within a repo.
+
+## Constraints
+
+```cypher
+CREATE CONSTRAINT file_id     IF NOT EXISTS FOR (n:File)     REQUIRE (n.repo, n.id) IS UNIQUE;
+CREATE CONSTRAINT class_id    IF NOT EXISTS FOR (n:Class)    REQUIRE (n.repo, n.id) IS UNIQUE;
+CREATE CONSTRAINT function_id IF NOT EXISTS FOR (n:Function) REQUIRE (n.repo, n.id) IS UNIQUE;
+CREATE CONSTRAINT commit_sha  IF NOT EXISTS FOR (n:Commit)   REQUIRE (n.repo, n.sha) IS UNIQUE;
+```
+
+## Example queries (used by the CodeGraph MCP server in Phase 3)
+
+Who calls a function (`get_callers`):
+```cypher
+MATCH (caller:Function)-[c:CALLS]->(f:Function {repo: $repo, id: $id})
+RETURN caller.id, caller.path, c.line
+```
+
+What a change could break (`impact_analysis`): everything that reaches the function in up to 3 calls, and the tests among them:
+```cypher
+MATCH (caller:Function)-[:CALLS*1..3]->(f:Function {repo: $repo, id: $id})
+RETURN DISTINCT caller.id, caller.path, caller.start_line, caller:Test AS is_test
+```
+
+Which tests cover a function, and the last commits that touched its file:
+```cypher
+MATCH (file:File)-[:CONTAINS*1..2]->(f:Function {repo: $repo, id: $id})
+OPTIONAL MATCH (file)-[:MODIFIED_IN]->(c:Commit)
+WITH f, c ORDER BY c.date DESC
+WITH f, collect(c.sha)[..5] AS recent_commits
+OPTIONAL MATCH (t:Test)-[:TESTS]->(f)
+RETURN collect(t.id) AS tests, recent_commits
+```

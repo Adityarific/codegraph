@@ -31,3 +31,15 @@
 
 **Blockers**
 - Docker is still not installed, so the Neo4j task and integration tests cannot run
+
+## 2026-12-14: Graph schema (Phase 2)
+
+**Done**
+- `docs/schema.md`: nodes File, Class, Function, Test (extra label on Function), Commit; relationships CALLS, IMPORTS, TESTS, MODIFIED_IN, plus structural CONTAINS; node ids, uniqueness constraints, known limits, and example queries for callers, impact and covering tests
+- Test run: `ruff check .` clean, `pytest` 20 passed (no code changed)
+
+**Next**
+- Neo4j: one Cypher query from Python (needs Docker running)
+
+**Blockers**
+- Docker is still not installed; the next task needs it

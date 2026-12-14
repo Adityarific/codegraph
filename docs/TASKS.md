@@ -9,7 +9,7 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 - [x] Create the repository skeleton (ingestion, MCP servers, agent, API, UI, eval, tests)
 - [x] Write a `docker-compose` file that starts Neo4j and Qdrant
 - [x] Python `ast`: write a script that lists functions and the calls inside each one
-- [ ] Write the graph schema on one page (`docs/schema.md`): nodes File, Function, Class, Test, Commit; relationships CALLS, IMPORTS, TESTS, MODIFIED_IN
+- [x] Write the graph schema on one page (`docs/schema.md`): nodes File, Function, Class, Test, Commit; relationships CALLS, IMPORTS, TESTS, MODIFIED_IN
 - [ ] Neo4j: one Cypher query from Python (needs Docker running)
 - [ ] LangGraph: toy graph that pauses with `interrupt()` and resumes *(needs dependency: langgraph)*
 - [ ] FastMCP: one server with a `read_file` tool, called from a LangGraph agent *(needs dependency: fastmcp, langchain)*
