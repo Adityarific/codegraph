@@ -265,3 +265,21 @@
 **Next (Phase 4)**
 - GitHub read tools need a GitHub token (user)
 - Agent on gemma4:e2b can start without it, using the CodeGraph MCP server
+
+## 2026-12-14: Read-only agent and first benchmark run (Phase 4)
+
+**Done**
+- `src/agent/graph.py`: LangGraph agent. route (code / github / other) -> retrieve (semantic search first) -> investigate <-> run_tools (at most 6 rounds, then must answer without tools) -> check_answer (every cited `path:line` checked against the repo; one retry if none). Question and tool output masked; tool text is data; every tool call pinned to the question's repo. GitHub questions get "not connected yet".
+- CLI: `python -m src.agent.graph --repo psf/requests "question"`; runner `python -m eval.run_agent`
+- Benchmark: 15/27 must-cite items found, 0 wrong citations in 20 answers; 4 answers fully right, 3 mostly right. Every failure and its cause in `eval/results/agent-2026-12-14.md`. Main pattern: the small model rarely calls tools after the first search.
+- 25 new tests (22 agent with a scripted fake model, 3 scoring)
+
+**Next**
+- GitHub MCP read tools (needs a GitHub token), tracing (needs a choice), FastAPI and Streamlit (need approval for new packages)
+
+**Needs a decision**
+- A `file_history` tool on the CodeGraph server so the agent can answer history questions (q07) from the commits already in the graph
+- Try a "check with a tool before answering" step to make the small model use tools more
+
+**Blockers**
+- GitHub token; tracing choice; approval for fastapi, uvicorn, streamlit

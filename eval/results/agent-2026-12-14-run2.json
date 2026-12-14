@@ -1,0 +1,217 @@
+[
+  {
+    "id": "q01",
+    "kind": "locate",
+    "hard": false,
+    "route": "code",
+    "seconds": 56.9,
+    "tool_rounds": 0,
+    "answer": "The function `extract_cookies_to_jar` in `src/requests/cookies.py` extracts cookies from a response object and populates a provided `CookieJar` (src/requests/cookies.py::extract_cookies_to_jar:135-150).\n\nThis function is called by:\n*   `HTTPAdapter.build_response` in `src/requests/adapters.py` (src/requests/adapters.py::HTTPAdapter.build_response:365-401).\n*   `HTTPDigestAuth.handle_401` in `src/requests/auth.py` (src/requests/auth.py::HTTPDigestAuth.handle_401:273-319).\n*   `SessionRedirectMixin.resolve_redirects` in `src/requests/sessions.py` (src/requests/sessions.py::SessionRedirectMixin.resolve_redirects:186-307).\n*   `Session.send` in `src/requests/sessions.py` (src/requests/sessions.py::Session.send:752-829).",
+    "citations": [
+      "src/requests/cookies.py:135-150",
+      "src/requests/adapters.py:365-401",
+      "src/requests/auth.py:273-319",
+      "src/requests/sessions.py:186-307",
+      "src/requests/sessions.py:752-829"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [
+      "src/requests/cookies.py::extract_cookies_to_jar",
+      "src/requests/sessions.py::Session.send"
+    ],
+    "must_cite_missing": [],
+    "rescored": true
+  },
+  {
+    "id": "q02",
+    "kind": "callers",
+    "hard": false,
+    "route": "code",
+    "seconds": 91.3,
+    "tool_rounds": 1,
+    "answer": "The functions that call `extract_cookies_to_jar` are:\n\n*   `src/requests/adapters.py::HTTPAdapter.build_response` at line 365-401\n*   `src/requests/auth.py::HTTPDigestAuth.handle_401` at line 273-319\n*   `src/requests/sessions.py::SessionRedirectMixin.resolve_redirects` at line 186-307\n*   `src/requests/sessions.py::Session.send` at line 752-829",
+    "citations": [
+      "src/requests/adapters.py:365-401",
+      "src/requests/auth.py:273-319",
+      "src/requests/sessions.py:186-307",
+      "src/requests/sessions.py:752-829"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [
+      "src/requests/adapters.py::HTTPAdapter.build_response",
+      "src/requests/auth.py::HTTPDigestAuth.handle_401",
+      "src/requests/sessions.py::SessionRedirectMixin.resolve_redirects",
+      "src/requests/sessions.py::Session.send"
+    ],
+    "must_cite_missing": [],
+    "rescored": true
+  },
+  {
+    "id": "q03",
+    "kind": "impact",
+    "hard": false,
+    "route": "code",
+    "seconds": 90.8,
+    "tool_rounds": 1,
+    "answer": "If `get_netrc_auth` in `src/requests/utils.py` changes, the following functions could be affected:\n\n*   `SessionRedirectMixin.rebuild_auth` in `src/requests/sessions.py` (called from `src/requests/sessions.py:309`): This function rebuilds authentication for a request when a redirect occurs, and it reapplies authentication if available from a `.netrc` file.\n*   `Session.prepare_request` in `src/requests/sessions.py` (called from `src/requests/sessions.py:511`): This function constructs a `PreparedRequest` by merging settings from a given `Request` instance with the session settings, including handling authentication.\n\nAdditionally, the following tests for `get_netrc_auth` could fail:\n\n*   `TestGetNetrcAuth.test_works` in `tests/test_utils.py` (called from `tests/test_utils.py:157`)\n*   `TestGetNetrcAuth.test_not_vulnerable_to_bad_url_parsing` in `tests/test_utils.py` (called from `tests/test_utils.py:165`)\n*   `TestGetNetrcAuth.test_empty_default_credentials_ignored` in `tests/test_utils.py` (called from `tests/test_utils.py:173`)",
+    "citations": [
+      "src/requests/sessions.py:309",
+      "src/requests/sessions.py:511",
+      "tests/test_utils.py:157",
+      "tests/test_utils.py:165",
+      "tests/test_utils.py:173"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth",
+      "src/requests/sessions.py::Session.prepare_request",
+      "tests/test_utils.py::TestGetNetrcAuth.test_works"
+    ],
+    "must_cite_missing": [
+      "src/requests/sessions.py::Session.request"
+    ],
+    "rescored": true
+  },
+  {
+    "id": "q04",
+    "kind": "explain",
+    "hard": false,
+    "route": "code",
+    "seconds": 48.3,
+    "tool_rounds": 0,
+    "answer": "The function `SessionRedirectMixin.should_strip_auth` determines whether the `Authorization` header should be stripped during a redirect based on changes in the URL's hostname, scheme, or port, including a special allowance for `http` to `https` redirects on standard ports [src/requests/sessions.py::SessionRedirectMixin.should_strip_auth:154-184]. This function is called by `SessionRedirectMixin.rebuild_auth` [src/requests/sessions.py::SessionRedirectMixin.rebuild_auth:309-332].",
+    "citations": [
+      "src/requests/sessions.py:154-184",
+      "src/requests/sessions.py:309-332"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth",
+      "src/requests/sessions.py::SessionRedirectMixin.should_strip_auth"
+    ],
+    "must_cite_missing": [],
+    "rescored": true
+  },
+  {
+    "id": "q05",
+    "kind": "locate",
+    "hard": true,
+    "route": "code",
+    "seconds": 65.0,
+    "tool_rounds": 0,
+    "answer": "The search results do not explicitly state where in the `requests` library the decision about how many times a failed connection is retried.\n\nHowever, the function `SessionRedirectMixin.resolve_redirects` is described as: \"This function processes a response, iteratively resolving any HTTP redirects by updating the request URL and sending a new request until a final response is received or a redirect limit is exceeded.\" This suggests that the logic for handling redirects, which involves sending new requests, is where retry-like behavior might be managed, and a \"redirect limit\" is mentioned as a stopping condition. This function is defined in `src/requests/sessions.py` and spans lines 186 to 307.",
+    "citations": [],
+    "bad_citations": [],
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/adapters.py::HTTPAdapter.__init__",
+      "src/requests/adapters.py::HTTPAdapter.send"
+    ],
+    "rescored": true
+  },
+  {
+    "id": "q06",
+    "kind": "explain",
+    "hard": false,
+    "route": "code",
+    "seconds": 60.1,
+    "tool_rounds": 0,
+    "answer": "The expansion of references like `${HOME}` inside values is handled by the `resolve_variables` function in `src/dotenv/main.py`. This function processes a collection of (name, value) tuples and resolves any variable substitutions within the values, optionally overriding environment variables.\n\nThe flow is as follows:\n1.  The `DotEnv.dict` function calls `resolve_variables` to perform the resolution (via `called by src/dotenv/main.py::DotEnv.dict`).\n2.  The `load_dotenv` function calls `DotEnv.dict` (via `calls src/dotenv/main.py::DotEnv.dict`).\n3.  The `find_dotenv` function handles expanding user home directories (via its summary).\n\nSpecific citations from the search results are:\n*   `src/dotenv/main.py::resolve_variables`: This function processes a collection of (name, value) tuples, resolving any variable substitutions within the values (src/dotenv/main.py:333-355).\n*   `src/dotenv/main.py::DotEnv.dict`: This function calls `resolve_variables` (src/dotenv/main.py:79-93).\n*   `src/dotenv/main.py::load_dotenv`: This function calls `DotEnv.dict` (src/dotenv/main.py:431-479).\n*   `src/dotenv/main.py::find_dotenv`: This function handles expanding user home directories (src/dotenv/main.py:376-428).",
+    "citations": [
+      "src/dotenv/main.py:333-355",
+      "src/dotenv/main.py:79-93",
+      "src/dotenv/main.py:431-479",
+      "src/dotenv/main.py:376-428"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [
+      "src/dotenv/main.py::resolve_variables",
+      "src/dotenv/main.py::DotEnv.dict"
+    ],
+    "must_cite_missing": [
+      "src/dotenv/variables.py::parse_variables"
+    ],
+    "rescored": true
+  },
+  {
+    "id": "q07",
+    "kind": "history",
+    "hard": false,
+    "route": "code",
+    "seconds": 56.1,
+    "tool_rounds": 0,
+    "answer": "I apologize, but the initial question asked for the three most recent commits that changed `src/requests/sessions.py`. The tools I have access to (`find_symbol`, `get_callers`, `impact_analysis`, and `semantic_search`) are designed to analyze the code structure, call graphs, and semantic content of the repository, not its commit history. Therefore, I cannot provide the requested information about recent commits.",
+    "citations": [],
+    "bad_citations": [],
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "661970d171d9c3e12e4c789c4768db647d8c4da0",
+      "cd90742ed94d901759e26766197d0ce7c7bd9c8e",
+      "e511bc72777a94c45d004e010c597925092e1efe"
+    ],
+    "rescored": true
+  },
+  {
+    "id": "q08",
+    "kind": "locate",
+    "hard": false,
+    "route": "code",
+    "seconds": 42.2,
+    "tool_rounds": 0,
+    "answer": "The check that a timestamped signature has not expired happens in the `TimedSerializer.loads` method.\n\nSpecifically, the summary for `TimedSerializer.loads` states: \"The `loads` method reverses the `dumps` function by attempting to unsign a string or bytes object, optionally checking if the signature has expired based on `max_age`. It returns the deserialized payload or raises a `SignatureExpired` or `BadSignature` exception if validation fails.\" (src/itsdangerous/timed.py:185-220).\n\nAdditionally, the `TimestampSigner.unsign` method also checks if the included timestamp is within the specified `max_age` (src/itsdangerous/timed.py:72-158).",
+    "citations": [
+      "src/itsdangerous/timed.py:185-220",
+      "src/itsdangerous/timed.py:72-158"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [
+      "src/itsdangerous/timed.py::TimestampSigner.unsign"
+    ],
+    "must_cite_missing": [
+      "src/itsdangerous/timed.py::TimestampSigner.validate"
+    ],
+    "rescored": true
+  },
+  {
+    "id": "q09",
+    "kind": "tests",
+    "hard": true,
+    "route": "code",
+    "seconds": 44.9,
+    "tool_rounds": 1,
+    "answer": "I do not have the specific test file and line numbers that exercise `TimestampSigner.unsign` based on the provided search results. The search results only list functions that call or are related to `TimestampSigner.unsign`, but they do not contain information about the tests themselves.",
+    "citations": [],
+    "bad_citations": [],
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "tests/test_itsdangerous/test_timed.py::TestTimestampSigner.test_max_age",
+      "tests/test_itsdangerous/test_timed.py::TestTimestampSigner.test_future_age"
+    ],
+    "rescored": true
+  },
+  {
+    "id": "q10",
+    "kind": "explain",
+    "hard": false,
+    "route": "code",
+    "seconds": 36.5,
+    "tool_rounds": 0,
+    "answer": "The search results indicate that the mechanism for handling secret keys for backward compatibility before key rotation support was fully implemented involves returning the last secret key from a list of secret keys.\n\nSpecifically:\n*   `Signer.secret_key` in `src/itsdangerous/signer.py` returns the last secret key from the `secret_keys` list for backward compatibility [src/itsdangerous/signer.py::Signer.secret_key:176-180].\n*   `Serializer.secret_key` in `src/itsdangerous/serializer.py` also returns the last secret key from the `secret_keys` list for compatibility with older versions [src/itsdangerous/serializer.py::Serializer.secret_key:237-241].\n\nThe initialization methods for `Signer` and `Serializer` set up these secret keys [src/itsdangerous/signer.py::Signer.__init__:129-173] and [src/itsdangerous/serializer.py::Serializer.__init__:190-234]. The function `_make_keys_list` in `src/itsdangerous/signer.py` is responsible for converting secret keys into a list of bytes [src/itsdangerous/signer.py::_make_keys_list:67-73].",
+    "citations": [
+      "src/itsdangerous/signer.py:176-180",
+      "src/itsdangerous/serializer.py:237-241",
+      "src/itsdangerous/signer.py:129-173",
+      "src/itsdangerous/serializer.py:190-234",
+      "src/itsdangerous/signer.py:67-73"
+    ],
+    "bad_citations": [],
+    "must_cite_found": [
+      "src/itsdangerous/signer.py::Signer.__init__"
+    ],
+    "must_cite_missing": [
+      "src/itsdangerous/signer.py::Signer.verify_signature",
+      "src/itsdangerous/signer.py::Signer.derive_key"
+    ],
+    "rescored": true
+  }
+]

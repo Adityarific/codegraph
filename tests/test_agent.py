@@ -206,9 +206,20 @@ def test_secret_in_question_never_reaches_the_model(root):
         ("pkg/cookies.py::Jar.save (lines 9-10)", ["pkg/cookies.py:9-10"]),
         ("in pkg/cookies.py, line 4", ["pkg/cookies.py:4"]),
         ("pkg/cookies.py (line 3) and pkg/cookies.py:5", ["pkg/cookies.py:3", "pkg/cookies.py:5"]),
+        ("(pkg/cookies.py::Jar.save:9-10)", ["pkg/cookies.py:9-10"]),
+        ("`pkg/cookies.py::Jar.save` at line 9-10", ["pkg/cookies.py:9-10"]),
+        ("[pkg/cookies.py::save_cookies:2-3]", ["pkg/cookies.py:2-3"]),
     ],
 )
 def test_check_citations_accepts_line_written_out(root, answer, expected):
     good, bad = check_citations(answer, root)
     assert good == expected
     assert bad == []
+
+
+def test_system_prompt_says_which_tool_fits_which_question(root):
+    model = FakeModel("code", "Answer at pkg/cookies.py:2.")
+    run(model, root)
+    system = str(model.calls[1][1][0].content)
+    assert "impact_analysis" in system and "break" in system
+    assert "get_callers" in system and "call" in system
