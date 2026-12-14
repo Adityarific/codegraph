@@ -7,6 +7,7 @@ from textwrap import dedent
 import pytest
 
 from src.config import MissingSettingError, load_settings
+from src.ingestion.embed import read_functions
 from src.ingestion.load_neo4j import delete_repo, load_repo
 from src.ingestion.summarize import write_summaries
 from src.mcp_servers.codegraph.queries import Caller, connect, get_callers
@@ -180,3 +181,16 @@ def test_summaries_are_written_to_function_nodes(driver, loaded):
         "pkg/util.py::fmt": "Returns the string unchanged.",
         "tests/test_store.py::test_save": None,
     }
+
+
+def test_read_functions_for_embedding(driver, loaded):
+    repo, _ = loaded
+    write_summaries(driver, repo, {"pkg/util.py::fmt": "Returns s."})
+    rows = {row["id"]: row for row in read_functions(driver, repo)}
+    assert set(rows) == {"pkg/util.py::fmt", "pkg/store.py::Store.save",
+                         "tests/test_store.py::test_save"}
+    assert rows["pkg/util.py::fmt"] == {
+        "id": "pkg/util.py::fmt", "path": "pkg/util.py", "name": "fmt",
+        "start_line": 2, "end_line": 3, "summary": "Returns s.", "is_test": False,
+    }
+    assert rows["tests/test_store.py::test_save"]["is_test"] is True

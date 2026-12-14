@@ -215,3 +215,15 @@
 
 **Blockers**
 - None
+
+## 2026-12-14: Embeddings (Phase 3)
+
+**Done**
+- `src/ingestion/embed.py`: one Qdrant point per function in collection `functions` (768 dimensions, cosine, `repo` keyword index). Text = path and name, summary, first 60 lines of code (masked). Point id = UUID5 of repo and function id, so reruns replace points. Payload has repo, id, path, name, start/end line, summary, is_test for citations.
+- All 991 functions embedded in 37 seconds
+- Search check: "where are cookies from a response saved" -> `cookies.py:135 extract_cookies_to_jar` first; "check that a signature has not expired" -> `timed.py:160 TimestampSigner.validate` in the top 2
+- Seen weaknesses (for the retrievers task): test functions fill the top results; "${HOME} expanded" matched `~` (expand user) tests instead of variable expansion
+- 9 new tests (5 unit, 4 integration incl. a real nomic-embed-text call)
+
+**Next**
+- Three retrievers: keyword, vector, hybrid (vector then graph expansion)
