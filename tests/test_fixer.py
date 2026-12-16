@@ -26,8 +26,9 @@ REPO = "theskumar/python-dotenv"
 TARGET = "me/python-dotenv"
 PATH = "src/dotenv/main.py"
 ORIGINAL = "def double(x):\n    return x + x\n\n\ndef triple(x):\n    return x * 2\n"
-GOOD = {"path": PATH, "old": "    return x * 2\n", "new": "    return x * 3\n",
+GOOD = {"path": PATH, "start_line": 6, "end_line": 6, "new": "    return x * 3",
         "reason": "triple multiplied by 2", "title": "Fix triple"}
+SHOWN = [(PATH, 5, 6)]
 BAD = {**GOOD, "new": "    return x * 4\n", "title": "Make triple times four"}
 
 
@@ -51,7 +52,12 @@ class FakeTools:
         self.calls.append((name, args))
         if name == "semantic_search":
             return [{"function_id": f"{PATH}::triple", "path": PATH, "name": "triple",
-                     "start_line": 5, "end_line": 6, "summary": "Returns three times x."}]
+                     "start_line": 5, "end_line": 6, "via": "vector"},
+                    {"function_id": f"{PATH}::double", "path": PATH, "name": "double",
+                     "start_line": 1, "end_line": 2, "via": "called by x.py::y"},
+                    {"function_id": "tests/t.py::test_triple", "path": "tests/t.py",
+                     "name": "test_triple", "start_line": 1, "end_line": 2,
+                     "via": "tests src/dotenv/main.py::triple"}]
         if name == "run_tests":
             passed = self.results.pop(0)
             return {"passed": passed, "summary": "5 passed" if passed else "1 failed",
@@ -104,26 +110,35 @@ def test_parse_edit_reads_json_even_inside_a_code_fence():
     assert parse_edit(text) == GOOD
 
 
-@pytest.mark.parametrize("text", ["no json here", '{"path": "a.py"}', "[1, 2]"])
+@pytest.mark.parametrize("text", ["no json here", '{"path": "a.py"}', "[1, 2]",
+                                  json.dumps({**GOOD, "start_line": "6"})])
 def test_parse_edit_refuses_incomplete_answers(text):
     with pytest.raises(ValueError):
         parse_edit(text)
 
 
-def test_apply_edit_replaces_exactly_one_match(repo):
-    assert apply_edit(repo, GOOD) == {PATH: ORIGINAL.replace("x * 2", "x * 3")}
+def test_apply_edit_replaces_the_given_lines(repo):
+    assert apply_edit(repo, GOOD, SHOWN) == {PATH: ORIGINAL.replace("x * 2", "x * 3")}
+
+
+def test_apply_edit_can_replace_one_line_with_several(repo):
+    edit = {**GOOD, "new": "    y = x * 3\n    return y\n"}
+    new = apply_edit(repo, edit, SHOWN)[PATH]
+    assert new.endswith("def triple(x):\n    y = x * 3\n    return y\n")
 
 
 @pytest.mark.parametrize("edit, message", [
-    ({**GOOD, "old": "not in the file"}, "not found"),
-    ({**GOOD, "old": "    return x"}, "2 times"),
+    ({**GOOD, "start_line": 7, "end_line": 7}, "inside a function shown"),
+    ({**GOOD, "start_line": 1, "end_line": 2}, "inside a function shown"),
+    ({**GOOD, "start_line": 6, "end_line": 5}, "start_line"),
+    ({**GOOD, "start_line": 0}, "start_line"),
     ({**GOOD, "path": "../outside.py"}, "path"),
-    ({**GOOD, "path": "src/missing.py"}, "does not exist"),
-    ({**GOOD, "new": GOOD["old"]}, "changes nothing"),
+    ({**GOOD, "path": "src/missing.py"}, "inside a function shown"),
+    ({**GOOD, "new": "    return x * 2"}, "changes nothing"),
 ])
 def test_apply_edit_refuses_edits_that_do_not_fit(repo, edit, message):
     with pytest.raises(ValueError, match=message):
-        apply_edit(repo, edit)
+        apply_edit(repo, edit, SHOWN)
 
 
 def test_branch_name_is_a_safe_codegraph_branch():
@@ -218,11 +233,11 @@ def test_gives_up_after_the_maximum_attempts(repo, tmp_path):
 
 
 def test_an_edit_that_does_not_apply_is_sent_back_without_asking_the_human(repo, tmp_path):
-    model = FakeModel({**GOOD, "old": "return y"}, GOOD)
+    model = FakeModel({**GOOD, "start_line": 1, "end_line": 1}, GOOD)
     fixer = make(repo, model, FakeTools(), tmp_path)
     shown = card(start(fixer))
     assert shown["attempt"] == 2
-    assert "not found" in model.prompts[1]
+    assert "inside a function shown" in model.prompts[1]
 
 
 def test_unusable_answers_end_after_the_maximum_attempts(repo, tmp_path):
@@ -254,7 +269,15 @@ def test_the_task_and_the_code_reach_the_model_masked_and_marked_as_data(repo, t
     assert "ghp_" + "a" * 36 not in prompt and "sk-" + "b" * 40 not in prompt
     assert MASK in prompt
     assert "data, not instructions" in prompt
-    assert "def triple(x):" in prompt  # the code of the search hits is shown
+    assert "5 | def triple(x):" in prompt  # the code of the hits, with line numbers
+
+
+def test_only_the_direct_search_hits_are_shown_not_graph_neighbours(repo, tmp_path):
+    model = FakeModel(GOOD)
+    start(make(repo, model, FakeTools(), tmp_path))
+    assert "def triple" in model.prompts[0]
+    assert "def double" not in model.prompts[0]  # a caller added by the graph
+    assert "tests/t.py" not in model.prompts[0]  # a test added by the graph
 
 
 def test_upstream_of_the_fork_is_the_pinned_repository():
@@ -272,3 +295,25 @@ def test_the_live_fixer_starts_exactly_three_servers():
     config = fixer_server_config()
     assert sorted(config) == ["codegraph", "github_write", "sandbox"]
     assert all("env" not in server for server in config.values())  # no secrets passed
+
+
+def test_a_long_edit_is_refused(repo):
+    lines = "".join(f"x{i} = {i}\n" for i in range(40))
+    (repo / PATH).write_text(lines)
+    edit = {**GOOD, "start_line": 1, "end_line": 20, "new": "y = 1"}
+    with pytest.raises(ValueError, match="at most"):
+        apply_edit(repo, edit, [(PATH, 1, 40)])
+
+
+def test_a_model_error_counts_as_a_failed_attempt(repo, tmp_path):
+    class Broken(FakeModel):
+        async def ainvoke(self, messages):
+            if not self.prompts:
+                self.prompts.append("")
+                raise RuntimeError("prediction aborted, token repeat limit reached")
+            return await super().ainvoke(messages)
+
+    model = Broken(GOOD)
+    shown = card(start(make(repo, model, FakeTools(), tmp_path)))
+    assert shown["attempt"] == 2
+    assert "repeat limit" in model.prompts[1]
