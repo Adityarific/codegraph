@@ -10,16 +10,23 @@ Endpoints:
 - POST /fix     {"task"} -> the approval card, and a thread_id to reply to
 - POST /fix/{thread_id}/reply {"approved", "approved_by"} -> the next card, or the end:
                 pr_opened (with the draft pull request), rejected, tests_failed, no_fix
+- GET  /code    ?repo&path&start&end -> the cited lines with context, and a GitHub link
+- GET  /graph   ?repo&cite=path.py:12 ... -> the cited functions with callers, callees, tests
+- GET  /status  -> are Neo4j, Qdrant and Ollama up; what each repository's graph holds
+- GET  /audit   ?limit -> the newest audit log entries (approvals, refusals, writes)
+- GET  /results -> the Phase 6 benchmark results per setup
 
 The repository is checked before the agent runs. If the agent fails, the reply says so
 without details; the details go to the server log, masked for secrets.
 """
 
 import logging
+import time
 import uuid
 from collections.abc import Awaitable, Callable
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from langchain_core.messages import AIMessage, AnyMessage, ToolMessage
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -56,6 +63,7 @@ class FixResponse(BaseModel):
     card: dict | None = None
     pr: dict | None = None
     test_summary: str = ""
+    test_output: str = ""
     attempt: int = 0
     error: str = ""
 
@@ -77,6 +85,7 @@ class AskResponse(BaseModel):
     warning: str
     tool_rounds: int
     tool_steps: list[ToolStep]
+    seconds: float = 0.0
 
 
 def _cut(text: str) -> str:
@@ -107,15 +116,25 @@ def fix_response(thread_id: str, state: dict) -> FixResponse:
         status="waiting_for_approval" if paused else state.get("outcome", "unknown"),
         card=paused[0].value if paused else None, pr=state.get("pr"),
         test_summary=(state.get("test_result") or {}).get("summary", ""),
+        test_output=mask_secrets((state.get("test_result") or {}).get("output_tail", "")),
         attempt=state.get("attempt", 0), error=state.get("error", ""),
     )
 
 
 def create_app(ask: Ask, repos: list[str], fixer=None, fix_repo: str = "",
-               target_repo: str = "") -> FastAPI:
+               target_repo: str = "", info=None) -> FastAPI:
     """`ask(question, repo)` runs the agent and returns its final state. `fixer` is the
-    fixer graph (src/agent/fixer.py); without it the /fix endpoints answer 404."""
+    fixer graph (src/agent/fixer.py); without it the /fix endpoints answer 404. `info`
+    gives the read-only views (src/api/info.py); without it those answer 404."""
     app = FastAPI(title="CodeGraph")
+
+    def need_info() -> None:
+        if info is None:
+            raise HTTPException(404, "the read-only views are not set up")
+
+    def need_repo(repo: str) -> None:
+        if repo not in repos:
+            raise HTTPException(400, f"unknown repository {repo!r}")
 
     def need_fixer() -> None:
         if fixer is None:
@@ -133,6 +152,7 @@ def create_app(ask: Ask, repos: list[str], fixer=None, fix_repo: str = "",
     async def ask_question(request: AskRequest) -> AskResponse:
         if request.repo not in repos:
             raise HTTPException(400, f"unknown repository {request.repo!r}")
+        started = time.monotonic()
         try:
             state = await ask(request.question, request.repo)
         except Exception as error:
@@ -144,6 +164,7 @@ def create_app(ask: Ask, repos: list[str], fixer=None, fix_repo: str = "",
             bad_citations=state.get("bad_citations", []), warning=state.get("warning", ""),
             tool_rounds=state.get("steps", 0),
             tool_steps=tool_steps(state.get("messages", [])),
+            seconds=round(time.monotonic() - started, 1),
         )
 
     @app.get("/fix")
@@ -180,6 +201,36 @@ def create_app(ask: Ask, repos: list[str], fixer=None, fix_repo: str = "",
             raise HTTPException(500, "the fixer failed; see the server log") from None
         return fix_response(thread_id, state)
 
+    @app.get("/code")
+    def code(repo: str, path: str, start: int = Query(ge=1), end: int = Query(ge=1)) -> dict:
+        need_info()
+        need_repo(repo)
+        try:
+            return info.code(repo, path, start, max(start, end))
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from None
+
+    @app.get("/graph")
+    def graph(repo: str, cite: Annotated[list[str] | None, Query(max_length=30)] = None) -> dict:
+        need_info()
+        need_repo(repo)
+        return info.graph(repo, cite or [])
+
+    @app.get("/status")
+    def status() -> dict:
+        need_info()
+        return info.status()
+
+    @app.get("/audit")
+    def audit(limit: int = Query(default=50, ge=1, le=500)) -> list[dict]:
+        need_info()
+        return info.audit(limit)
+
+    @app.get("/results")
+    def results() -> dict:
+        need_info()
+        return info.results()
+
     return app
 
 
@@ -187,11 +238,14 @@ def main() -> None:
     import asyncio
 
     import uvicorn
+    from qdrant_client import QdrantClient
 
     from src.agent.fixer import build_live_fixer, fixer_ready
     from src.agent.graph import ask
+    from src.api.info import LiveInfo
     from src.config import load_settings
     from src.ingestion.clone import load_repo_list
+    from src.mcp_servers.codegraph.queries import connect
 
     logging.basicConfig(level=logging.INFO)
     repos = [entry["name"] for entry in load_repo_list()]
@@ -201,9 +255,12 @@ def main() -> None:
         fixer, fix_repo = asyncio.run(build_live_fixer(settings))
     else:
         log.info("fixer off: set GITHUB_WRITE_TOKEN, TARGET_REPO and APPROVAL_SECRET")
-    app = create_app(ask, repos, fixer=fixer, fix_repo=fix_repo,
-                     target_repo=settings.target_repo)
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    with connect(settings) as driver:
+        info = LiveInfo(driver, QdrantClient(url=settings.qdrant_url), settings,
+                        load_repo_list())
+        app = create_app(ask, repos, fixer=fixer, fix_repo=fix_repo,
+                         target_repo=settings.target_repo, info=info)
+        uvicorn.run(app, host="127.0.0.1", port=8000)
 
 
 if __name__ == "__main__":
