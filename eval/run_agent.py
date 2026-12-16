@@ -44,6 +44,11 @@ def score(q: Question, answer: str, citations: list[str],
     return found, missing
 
 
+def on_target(citations: list[str], functions: dict[str, tuple[str, int, int]]) -> int:
+    """How many citations point inside one of the must-cite functions."""
+    return sum(any(_cites(c, *place) for place in functions.values()) for c in citations)
+
+
 def function_lines(driver, q: Question) -> dict[str, tuple[str, int, int]]:
     records, _, _ = driver.execute_query(FUNCTION_LINES, repo=q.repo, ids=q.must_cite)
     return {r["id"]: (r["path"], r["start"], r["end"]) for r in records}
@@ -61,12 +66,14 @@ async def run_all() -> list[dict]:
             state = await ask(q.question, q.repo)
             seconds = round(time.monotonic() - started, 1)
             citations = state.get("citations", [])
-            found, missing = score(q, state["answer"], citations, function_lines(driver, q))
+            functions = function_lines(driver, q)
+            found, missing = score(q, state["answer"], citations, functions)
             results.append({
                 "id": q.id, "kind": q.kind, "hard": q.hard, "route": state.get("route"),
                 "seconds": seconds, "tool_rounds": state.get("steps", 0),
                 "answer": state["answer"], "citations": citations,
                 "bad_citations": state.get("bad_citations", []),
+                "on_target_citations": on_target(citations, functions),
                 "must_cite_found": found, "must_cite_missing": missing,
             })
             print(f"{q.id} {q.kind:8} {len(found)}/{len(found) + len(missing)} cited, "
