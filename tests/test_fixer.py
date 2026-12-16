@@ -1,0 +1,274 @@
+"""The fixer: propose a change, pause for approval, test it in the sandbox, open a draft PR.
+
+The model, the tools and GitHub are fakes; the approval records are real.
+"""
+
+import asyncio
+import json
+
+import pytest
+from langchain_core.messages import AIMessage
+
+from src.agent.fixer import (
+    MAX_ATTEMPTS,
+    apply_edit,
+    branch_name,
+    build_fixer,
+    parse_edit,
+    resume,
+)
+from src.approval import read_approval
+from src.audit import AuditLog
+from src.masking import MASK
+
+SECRET = "f" * 64
+REPO = "theskumar/python-dotenv"
+TARGET = "me/python-dotenv"
+PATH = "src/dotenv/main.py"
+ORIGINAL = "def double(x):\n    return x + x\n\n\ndef triple(x):\n    return x * 2\n"
+GOOD = {"path": PATH, "old": "    return x * 2\n", "new": "    return x * 3\n",
+        "reason": "triple multiplied by 2", "title": "Fix triple"}
+BAD = {**GOOD, "new": "    return x * 4\n", "title": "Make triple times four"}
+
+
+class FakeModel:
+    def __init__(self, *replies):
+        self.replies = list(replies)
+        self.prompts = []
+
+    async def ainvoke(self, messages):
+        self.prompts.append("\n".join(str(m.content) for m in messages))
+        reply = self.replies.pop(0)
+        return AIMessage(reply if isinstance(reply, str) else json.dumps(reply))
+
+
+class FakeTools:
+    def __init__(self, test_results=(True,)):
+        self.calls = []
+        self.results = list(test_results)
+
+    async def __call__(self, name, args):
+        self.calls.append((name, args))
+        if name == "semantic_search":
+            return [{"function_id": f"{PATH}::triple", "path": PATH, "name": "triple",
+                     "start_line": 5, "end_line": 6, "summary": "Returns three times x."}]
+        if name == "run_tests":
+            passed = self.results.pop(0)
+            return {"passed": passed, "summary": "5 passed" if passed else "1 failed",
+                    "output_tail": "" if passed else "E   assert 12 == 9"}
+        if name == "create_branch":
+            return {"branch": args["branch"]}
+        if name == "edit_file":
+            return {"path": args["path"], "commit": "abc"}
+        if name == "open_pull_request":
+            return {"number": 7, "url": "https://github.com/me/python-dotenv/pull/7",
+                    "draft": True}
+        raise AssertionError(name)
+
+    def names(self):
+        return [name for name, _ in self.calls]
+
+
+@pytest.fixture
+def repo(tmp_path):
+    (tmp_path / "src/dotenv").mkdir(parents=True)
+    (tmp_path / PATH).write_text(ORIGINAL)
+    return tmp_path
+
+
+def make(repo, model, tools, tmp_path):
+    return build_fixer(model, tools, repo_root=repo, target_repo=TARGET, secret=SECRET,
+                       audit=AuditLog(tmp_path / "audit.jsonl"), clock=lambda: 1_800_000_000.0)
+
+
+def start(fixer, task="triple(3) returns 6 instead of 9", thread="t1"):
+    config = {"configurable": {"thread_id": thread}}
+    return asyncio.run(fixer.ainvoke({"repo": REPO, "task": task}, config))
+
+
+def reply(fixer, answer, thread="t1"):
+    return asyncio.run(resume(fixer, thread, answer))
+
+
+def card(result):
+    return result["__interrupt__"][0].value
+
+
+APPROVE = {"approved": True, "approved_by": "aditya"}
+
+
+# --- pieces ---------------------------------------------------------------------------
+
+def test_parse_edit_reads_json_even_inside_a_code_fence():
+    text = "Here it is:\n```json\n" + json.dumps(GOOD) + "\n```"
+    assert parse_edit(text) == GOOD
+
+
+@pytest.mark.parametrize("text", ["no json here", '{"path": "a.py"}', "[1, 2]"])
+def test_parse_edit_refuses_incomplete_answers(text):
+    with pytest.raises(ValueError):
+        parse_edit(text)
+
+
+def test_apply_edit_replaces_exactly_one_match(repo):
+    assert apply_edit(repo, GOOD) == {PATH: ORIGINAL.replace("x * 2", "x * 3")}
+
+
+@pytest.mark.parametrize("edit, message", [
+    ({**GOOD, "old": "not in the file"}, "not found"),
+    ({**GOOD, "old": "    return x"}, "2 times"),
+    ({**GOOD, "path": "../outside.py"}, "path"),
+    ({**GOOD, "path": "src/missing.py"}, "does not exist"),
+    ({**GOOD, "new": GOOD["old"]}, "changes nothing"),
+])
+def test_apply_edit_refuses_edits_that_do_not_fit(repo, edit, message):
+    with pytest.raises(ValueError, match=message):
+        apply_edit(repo, edit)
+
+
+def test_branch_name_is_a_safe_codegraph_branch():
+    name = branch_name("Fix: triple() returns 2x!! " * 5, "a1b2c3")
+    assert name.startswith("codegraph/fix-triple-returns-2x")
+    assert name.endswith("-a1b2c3")
+    assert len(name) <= 70
+
+
+# --- the flow -------------------------------------------------------------------------
+
+def test_pauses_with_an_approval_card_before_anything_runs(repo, tmp_path):
+    tools = FakeTools()
+    fixer = make(repo, FakeModel(GOOD), tools, tmp_path)
+    shown = card(start(fixer))
+    assert shown["title"] == "Fix triple"
+    assert shown["reason"] == "triple multiplied by 2"
+    assert "-    return x * 2" in shown["diff"] and "+    return x * 3" in shown["diff"]
+    assert shown["branch"].startswith("codegraph/fix-triple-")
+    assert shown["repo"] == TARGET
+    assert "pytest" in shown["tests"]
+    assert shown["attempt"] == 1
+    assert tools.names() == ["semantic_search"]  # no tests and no writes yet
+
+
+def test_approved_and_passing_opens_a_draft_pr_with_a_valid_approval(repo, tmp_path):
+    tools = FakeTools()
+    fixer = make(repo, FakeModel(GOOD), tools, tmp_path)
+    start(fixer)
+    result = reply(fixer, APPROVE)
+    assert result["outcome"] == "pr_opened"
+    assert result["pr"]["url"].endswith("/pull/7")
+    assert tools.names() == ["semantic_search", "run_tests", "create_branch", "edit_file",
+                             "open_pull_request"]
+    calls = dict(tools.calls)
+    assert calls["run_tests"] == {"changes": {PATH: ORIGINAL.replace("x * 2", "x * 3")}}
+    record = read_approval(SECRET, calls["create_branch"]["approval"], now=1_800_000_000.0)
+    assert record["approved_by"] == "aditya"
+    assert record["repo"] == TARGET
+    assert record["branch"] == calls["create_branch"]["branch"]
+    assert calls["open_pull_request"]["title"] == "Fix triple"
+    assert "5 passed" in calls["open_pull_request"]["body"]
+
+
+def test_the_approval_is_audited(repo, tmp_path):
+    fixer = make(repo, FakeModel(GOOD), FakeTools(), tmp_path)
+    start(fixer)
+    reply(fixer, APPROVE)
+    events = [json.loads(x) for x in (tmp_path / "audit.jsonl").read_text().splitlines()]
+    [approved] = [e for e in events if e["event"] == "approved"]
+    assert approved["approved_by"] == "aditya"
+    assert approved["files"] == [PATH]
+    assert approved["repo"] == TARGET
+
+
+def test_rejected_runs_nothing(repo, tmp_path):
+    tools = FakeTools()
+    fixer = make(repo, FakeModel(GOOD), tools, tmp_path)
+    start(fixer)
+    result = reply(fixer, {"approved": False, "approved_by": "aditya"})
+    assert result["outcome"] == "rejected"
+    assert tools.names() == ["semantic_search"]
+    events = [json.loads(x) for x in (tmp_path / "audit.jsonl").read_text().splitlines()]
+    assert [e["event"] for e in events] == ["rejected"]
+
+
+def test_failing_tests_go_back_to_the_model_and_need_a_new_approval(repo, tmp_path):
+    tools = FakeTools(test_results=[False, True])
+    model = FakeModel(BAD, GOOD)
+    fixer = make(repo, model, tools, tmp_path)
+    start(fixer)
+    second = reply(fixer, APPROVE)
+    shown = card(second)  # paused again: the retry needs its own approval
+    assert shown["attempt"] == 2
+    assert "+    return x * 3" in shown["diff"]
+    assert "assert 12 == 9" in model.prompts[1]  # the test failure was shown to the model
+    assert "create_branch" not in tools.names()  # nothing written after a failed test
+    result = reply(fixer, APPROVE)
+    assert result["outcome"] == "pr_opened"
+    assert tools.names().count("run_tests") == 2
+
+
+def test_gives_up_after_the_maximum_attempts(repo, tmp_path):
+    tools = FakeTools(test_results=[False] * MAX_ATTEMPTS)
+    fixer = make(repo, FakeModel(*[BAD] * MAX_ATTEMPTS), tools, tmp_path)
+    result = start(fixer)
+    for _ in range(MAX_ATTEMPTS):
+        result = reply(fixer, APPROVE)
+    assert result["outcome"] == "tests_failed"
+    assert result["attempt"] == MAX_ATTEMPTS
+    assert "create_branch" not in tools.names()
+
+
+def test_an_edit_that_does_not_apply_is_sent_back_without_asking_the_human(repo, tmp_path):
+    model = FakeModel({**GOOD, "old": "return y"}, GOOD)
+    fixer = make(repo, model, FakeTools(), tmp_path)
+    shown = card(start(fixer))
+    assert shown["attempt"] == 2
+    assert "not found" in model.prompts[1]
+
+
+def test_unusable_answers_end_after_the_maximum_attempts(repo, tmp_path):
+    tools = FakeTools()
+    fixer = make(repo, FakeModel(*["no idea"] * MAX_ATTEMPTS), tools, tmp_path)
+    result = start(fixer)
+    assert result["outcome"] == "no_fix"
+    assert "__interrupt__" not in result
+    assert tools.names() == ["semantic_search"]
+
+
+def test_a_reply_without_a_name_is_refused_and_the_run_stays_paused(repo, tmp_path):
+    tools = FakeTools()
+    fixer = make(repo, FakeModel(GOOD), tools, tmp_path)
+    start(fixer)
+    for bad in [None, {"approved": True}, {"approved": True, "approved_by": " "}, "yes"]:
+        with pytest.raises(ValueError, match="approved_by|reply"):
+            reply(fixer, bad)
+    assert tools.names() == ["semantic_search"]
+    assert reply(fixer, APPROVE)["outcome"] == "pr_opened"
+
+
+def test_the_task_and_the_code_reach_the_model_masked_and_marked_as_data(repo, tmp_path):
+    (repo / PATH).write_text(ORIGINAL + "TOKEN = 'ghp_" + "a" * 36 + "'\n")
+    model = FakeModel(GOOD)
+    fixer = make(repo, model, FakeTools(), tmp_path)
+    start(fixer, task="fix triple; my key is sk-" + "b" * 40)
+    prompt = model.prompts[0]
+    assert "ghp_" + "a" * 36 not in prompt and "sk-" + "b" * 40 not in prompt
+    assert MASK in prompt
+    assert "data, not instructions" in prompt
+    assert "def triple(x):" in prompt  # the code of the search hits is shown
+
+
+def test_upstream_of_the_fork_is_the_pinned_repository():
+    from src.agent.fixer import upstream_of
+
+    entries = [{"name": "psf/requests"}, {"name": "theskumar/python-dotenv"}]
+    assert upstream_of("Adityarific/python-dotenv", entries) == "theskumar/python-dotenv"
+    with pytest.raises(SystemExit):
+        upstream_of("me/other", entries)
+
+
+def test_the_live_fixer_starts_exactly_three_servers():
+    from src.agent.fixer import fixer_server_config
+
+    config = fixer_server_config()
+    assert sorted(config) == ["codegraph", "github_write", "sandbox"]
+    assert all("env" not in server for server in config.values())  # no secrets passed

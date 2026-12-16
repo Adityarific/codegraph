@@ -6,12 +6,17 @@ Endpoints:
 - GET  /health  -> {"status": "ok"}
 - GET  /repos   -> the repositories the agent may answer about
 - POST /ask     {"repo", "question"} -> answer, checked citations, warning, tool steps
+- GET  /fix     -> the repository the fixer reads and the fork it writes to
+- POST /fix     {"task"} -> the approval card, and a thread_id to reply to
+- POST /fix/{thread_id}/reply {"approved", "approved_by"} -> the next card, or the end:
+                pr_opened (with the draft pull request), rejected, tests_failed, no_fix
 
 The repository is checked before the agent runs. If the agent fails, the reply says so
 without details; the details go to the server log, masked for secrets.
 """
 
 import logging
+import uuid
 from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, HTTPException
@@ -21,6 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from src.masking import mask_secrets
 
 MAX_QUESTION = 1000  # characters
+MAX_TASK = 2000  # characters
 MAX_RESULT = 2000  # characters of each tool result shown in the reply
 log = logging.getLogger("codegraph.api")
 
@@ -31,6 +37,27 @@ class AskRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     repo: str
     question: str = Field(min_length=1, max_length=MAX_QUESTION)
+
+
+class FixRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    task: str = Field(min_length=1, max_length=MAX_TASK)
+
+
+class FixReplyRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, strict=True)
+    approved: bool
+    approved_by: str = Field(min_length=1, max_length=60)
+
+
+class FixResponse(BaseModel):
+    thread_id: str
+    status: str  # waiting_for_approval, pr_opened, rejected, tests_failed, no_fix, ...
+    card: dict | None = None
+    pr: dict | None = None
+    test_summary: str = ""
+    attempt: int = 0
+    error: str = ""
 
 
 class ToolStep(BaseModel):
@@ -73,9 +100,26 @@ def tool_steps(messages: list[AnyMessage]) -> list[dict]:
     return steps
 
 
-def create_app(ask: Ask, repos: list[str]) -> FastAPI:
-    """`ask(question, repo)` runs the agent and returns its final state."""
+def fix_response(thread_id: str, state: dict) -> FixResponse:
+    paused = state.get("__interrupt__")
+    return FixResponse(
+        thread_id=thread_id,
+        status="waiting_for_approval" if paused else state.get("outcome", "unknown"),
+        card=paused[0].value if paused else None, pr=state.get("pr"),
+        test_summary=(state.get("test_result") or {}).get("summary", ""),
+        attempt=state.get("attempt", 0), error=state.get("error", ""),
+    )
+
+
+def create_app(ask: Ask, repos: list[str], fixer=None, fix_repo: str = "",
+               target_repo: str = "") -> FastAPI:
+    """`ask(question, repo)` runs the agent and returns its final state. `fixer` is the
+    fixer graph (src/agent/fixer.py); without it the /fix endpoints answer 404."""
     app = FastAPI(title="CodeGraph")
+
+    def need_fixer() -> None:
+        if fixer is None:
+            raise HTTPException(404, "the fixer is not set up (TARGET_REPO, write token)")
 
     @app.get("/health")
     def health() -> dict:
@@ -102,18 +146,64 @@ def create_app(ask: Ask, repos: list[str]) -> FastAPI:
             tool_steps=tool_steps(state.get("messages", [])),
         )
 
+    @app.get("/fix")
+    def fix_info() -> dict:
+        need_fixer()
+        return {"repo": fix_repo, "target_repo": target_repo}
+
+    @app.post("/fix")
+    async def start_fix(request: FixRequest) -> FixResponse:
+        need_fixer()
+        thread_id = uuid.uuid4().hex
+        config = {"configurable": {"thread_id": thread_id}}
+        try:
+            state = await fixer.ainvoke({"repo": fix_repo, "task": request.task}, config)
+        except Exception as error:
+            log.error("fixer failed: %s", mask_secrets(repr(error)))
+            raise HTTPException(500, "the fixer failed; see the server log") from None
+        return fix_response(thread_id, state)
+
+    @app.post("/fix/{thread_id}/reply")
+    async def reply_fix(thread_id: str, request: FixReplyRequest) -> FixResponse:
+        from src.agent.fixer import resume
+
+        need_fixer()
+        snapshot = fixer.get_state({"configurable": {"thread_id": thread_id}})
+        if not snapshot.values:
+            raise HTTPException(404, "no such fix run")
+        if not snapshot.next:
+            raise HTTPException(409, "this fix run is not waiting for approval")
+        try:
+            state = await resume(fixer, thread_id, request.model_dump())
+        except Exception as error:
+            log.error("fixer failed: %s", mask_secrets(repr(error)))
+            raise HTTPException(500, "the fixer failed; see the server log") from None
+        return fix_response(thread_id, state)
+
     return app
 
 
 def main() -> None:
+    import asyncio
+
     import uvicorn
 
+    from src.agent.fixer import build_live_fixer, fixer_ready
     from src.agent.graph import ask
+    from src.config import load_settings
     from src.ingestion.clone import load_repo_list
 
     logging.basicConfig(level=logging.INFO)
     repos = [entry["name"] for entry in load_repo_list()]
-    uvicorn.run(create_app(ask, repos), host="127.0.0.1", port=8000)
+    settings = load_settings()
+    fixer, fix_repo = None, ""
+    if fixer_ready(settings):
+        fixer, fix_repo = asyncio.run(build_live_fixer(settings))
+    else:
+        log.info("fixer off: set GITHUB_WRITE_TOKEN, TARGET_REPO and APPROVAL_SECRET")
+    app = create_app(ask, repos, fixer=fixer, fix_repo=fix_repo,
+                     target_repo=settings.target_repo)
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 
 
 if __name__ == "__main__":

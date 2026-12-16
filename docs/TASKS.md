@@ -38,12 +38,12 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 
 ## Phase 5: Approval flow and sandbox
 
-- [ ] Fixer step that proposes a change as a diff with a written reason
-- [ ] Pause with `interrupt()` and show an approval card (diff, reason, tests to run) in the UI
+- [x] Fixer step that proposes a change as a diff with a written reason (`src/agent/fixer.py`)
+- [x] Pause with `interrupt()` and show an approval card (diff, reason, tests to run) in the UI (Fix mode in `ui/app.py`, `/fix` endpoints)
 - [x] GitHub write tools (create branch, edit file, open draft PR) that refuse to run without a valid approval record (`src/approval.py`, `src/mcp_servers/github/write_server.py`)
 - [x] Tests that call each write tool without approval and confirm it is refused
 - [x] Sandbox MCP server: Docker container, no network, time/memory/CPU limits, one fixed test command (`src/mcp_servers/sandbox/`)
-- [ ] Retry loop with a maximum number of attempts; every retry goes back through approval
+- [x] Retry loop with a maximum number of attempts; every retry goes back through approval (MAX_ATTEMPTS = 3)
 - [x] Audit log: who approved what, which tool ran, what it returned (`src/audit.py`, `data/audit.jsonl`; the approve step is logged when the approval card is built)
 - [ ] One full run: question, proposed diff, approval, passing tests, draft pull request
 

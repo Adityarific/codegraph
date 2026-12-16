@@ -22,6 +22,7 @@ TOKENS = re.compile(
     r"|ghp_[A-Za-z0-9]{36}"  # GitHub classic token
     r"|github_pat_[A-Za-z0-9_]{20,}"  # GitHub fine-grained token
     r"|sk-[A-Za-z0-9_-]{20,}"  # API keys in the sk-... style
+    r"|eyJ[A-Za-z0-9_-]{40,}\.[0-9a-f]{64}"  # CodeGraph approval records (src/approval.py)
 )
 URL_PASSWORD = re.compile(r"(\b[a-z][a-z0-9+.-]*://[^\s:/@]+:)([^\s@/]+)(@)", re.IGNORECASE)
 SECRET_ASSIGNMENT = re.compile(

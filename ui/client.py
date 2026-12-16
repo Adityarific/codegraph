@@ -30,3 +30,16 @@ def list_repos(api_url: str) -> list[str]:
 
 def ask(api_url: str, repo: str, question: str) -> dict:
     return _request(f"{api_url}/ask", {"repo": repo, "question": question})
+
+
+def fix_info(api_url: str) -> dict:
+    return _request(f"{api_url}/fix")
+
+
+def start_fix(api_url: str, task: str) -> dict:
+    return _request(f"{api_url}/fix", {"task": task})
+
+
+def reply_fix(api_url: str, thread_id: str, approved: bool, approved_by: str) -> dict:
+    return _request(f"{api_url}/fix/{thread_id}/reply",
+                    {"approved": approved, "approved_by": approved_by})

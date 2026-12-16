@@ -72,3 +72,13 @@ def test_masks_password_in_a_url():
     masked = mask_secrets("connect to bolt://neo4j:secret-password@localhost:7687 failed")
     assert "secret-password" not in masked
     assert "bolt://neo4j:" in masked and "@localhost:7687" in masked
+
+
+def test_approval_records_are_masked():
+    from src.approval import issue_approval
+
+    token = issue_approval("k" * 64, "me/r", "codegraph/fix-a", {"a.py": "x"}, "T", "aditya",
+                           now=1_800_000_000.0)
+    masked = mask_secrets(f"create_branch(approval={token!r}, branch='codegraph/fix-a')")
+    assert token not in masked
+    assert MASK in masked and "codegraph/fix-a" in masked

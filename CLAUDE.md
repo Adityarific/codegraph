@@ -28,6 +28,7 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 - GitHub MCP server (stdio, needs GITHUB_TOKEN): `python -m src.mcp_servers.github.server`
 - GitHub write MCP server (stdio, needs GITHUB_WRITE_TOKEN, TARGET_REPO, APPROVAL_SECRET): `python -m src.mcp_servers.github.write_server`
 - Ask the agent: `python -m src.agent.graph --repo psf/requests "question"`
+- Propose a fix (terminal approval; needs Docker image and write token): `python -m src.agent.fixer "describe the bug"`
 - Agent on the benchmark: `python -m eval.run_agent`
 - Backend (127.0.0.1:8000): `python -m src.api.app`
 - Chat screen (after the backend): `streamlit run ui/app.py`
