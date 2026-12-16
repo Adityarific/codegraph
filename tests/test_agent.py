@@ -423,21 +423,8 @@ def test_a_function_id_with_lines_is_counted_once(code_root):
     assert good == ["pkg/mod.py:6-7", "pkg/mod.py:1"]
 
 
-def test_an_answer_without_any_tool_is_asked_to_check_once(root):
-    model = FakeModel(
-        "code",
-        "save_cookies is in pkg/cookies.py:2.",  # answers straight from the search
-        asks("get_callers", function_id="pkg/cookies.py::save_cookies"),
-        "send calls save_cookies (pkg/cookies.py:2).",
-    )
-    state = run(model, root)
-    assert state["steps"] == 1
-    notes = [m.content for m in state["messages"] if isinstance(m, HumanMessage)]
-    assert any("check" in n.lower() and "tool" in n.lower() for n in notes)
-
-
-def test_the_model_may_still_answer_without_a_tool_after_the_nudge(root):
-    model = FakeModel("code", "It is pkg/cookies.py:2.", "Still pkg/cookies.py:2.")
+def test_an_answer_from_the_search_alone_is_accepted_without_a_nudge(root):
+    model = FakeModel("code", "It is pkg/cookies.py:2.", "unused")
     state = run(model, root)
     assert state["steps"] == 0
-    assert state["answer"] == "Still pkg/cookies.py:2."
+    assert state["answer"] == "It is pkg/cookies.py:2."

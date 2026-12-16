@@ -84,11 +84,6 @@ STEP_LIMIT_NOTE = (
     "Step limit reached: no more tool calls. Answer now from the results above, "
     "citing file:line."
 )
-LOOK_FIRST_NOTE = (
-    "Before you answer, check with a tool: the search results often miss a function the "
-    "answer needs. Use find_symbol, get_callers or impact_analysis on the functions "
-    "involved, then answer and cite file:line."
-)
 CITE_AGAIN_NOTE = (
     "Your answer has no citation that could be checked. Rewrite it and cite file:line "
     "(for example src/pkg/module.py:42), or the commit hash or run id, from the tool results."
@@ -124,7 +119,6 @@ class State(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]
     steps: int  # tool rounds used
     retried: bool  # sent back once for missing citations
-    nudged: bool  # asked once to check with a tool before answering
     done: bool
     answer: str
     citations: list[str]  # "path.py:line" or "path.py:start-end", checked
@@ -313,9 +307,6 @@ def build_agent(model, tools: list, repo_root: Callable[[str], Path]) -> Compile
         results = [await call_tool(state["repo"], call) for call in calls]
         return {"messages": results, "steps": state.get("steps", 0) + 1}
 
-    def look_first(state: State) -> State:
-        return {"messages": [HumanMessage(LOOK_FIRST_NOTE)], "nudged": True}
-
     def check_answer(state: State) -> State:
         answer = text_of(state["messages"][-1].content).strip()
         good, bad = check_citations(answer, repo_root(state["repo"]))
@@ -345,17 +336,15 @@ def build_agent(model, tools: list, repo_root: Callable[[str], Path]) -> Compile
 
     def after_investigate(state: State) -> str:
         last = state["messages"][-1]
-        if isinstance(last, AIMessage) and last.tool_calls:
-            return "run_tools"
-        if not state.get("steps") and not state.get("nudged"):
-            return "look_first"  # it answered from the first search alone: ask once
-        return "check_answer"
+        # No "check with a tool first" nudge: tried on 2026-12-17, it made qwen2.5-coder:7b
+        # pick wrong tools and invent tool results (docs/evaluation.md, failure 1).
+        wants_tools = isinstance(last, AIMessage) and last.tool_calls
+        return "run_tools" if wants_tools else "check_answer"
 
     graph = StateGraph(State)
     for name, node in [("route", route), ("retrieve", retrieve),
                        ("start_github", start_github), ("investigate", investigate),
-                       ("run_tools", run_tools), ("look_first", look_first),
-                       ("check_answer", check_answer),
+                       ("run_tools", run_tools), ("check_answer", check_answer),
                        ("not_connected", not_connected), ("out_of_scope", out_of_scope)]:
         graph.add_node(name, node)
     graph.add_edge(START, "route")
@@ -363,9 +352,7 @@ def build_agent(model, tools: list, repo_root: Callable[[str], Path]) -> Compile
                                 ["retrieve", "start_github", "not_connected", "out_of_scope"])
     graph.add_edge("retrieve", "investigate")
     graph.add_edge("start_github", "investigate")
-    graph.add_conditional_edges("investigate", after_investigate,
-                                ["run_tools", "look_first", "check_answer"])
-    graph.add_edge("look_first", "investigate")
+    graph.add_conditional_edges("investigate", after_investigate, ["run_tools", "check_answer"])
     graph.add_edge("run_tools", "investigate")
     graph.add_conditional_edges("check_answer", lambda s: END if s.get("done") else "investigate",
                                 [END, "investigate"])
