@@ -7,7 +7,7 @@ model (`qwen2.5-coder:7b` through Ollama, on an M2 MacBook with 16 GB of memory)
 same scoring. The model runs locally, so the cost per answer is 0.
 
 Raw results: `eval/results/baselines-2026-12-16-keyword-vector-graph.json` and
-`eval/results/agent-2026-12-17.json`. The tables below come from
+`eval/results/agent-2026-12-17-before-fixes.json`. The tables below come from
 `python -m eval.report <baselines.json> <agent.json>`, which also writes `docs/results.md` and
 the chart `docs/results-recall.svg`.
 

@@ -1,0 +1,2625 @@
+[
+  {
+    "setup": "keyword",
+    "id": "q01",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 11.7,
+    "tool_rounds": 0,
+    "answer": "The cookies from a response are saved into the session's cookie jar in the `RequestsCookieJar` class. This is done by the `set_cookie` method, which is not shown in the provided code snippets. The `RequestsCookieJar` class has methods like `iterkeys`, `items`, and `list_paths` to interact with the cookies, but the actual setting of cookies is not detailed in the given code.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/cookies.py::extract_cookies_to_jar",
+      "src/requests/sessions.py::Session.send"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q02",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 6.6,
+    "tool_rounds": 0,
+    "answer": "The function `extract_cookies_to_jar` is not called by any of the functions listed in the provided code.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/adapters.py::HTTPAdapter.build_response",
+      "src/requests/auth.py::HTTPDigestAuth.handle_401",
+      "src/requests/sessions.py::SessionRedirectMixin.resolve_redirects",
+      "src/requests/sessions.py::Session.send"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q03",
+    "kind": "impact",
+    "hard": false,
+    "seconds": 33.4,
+    "tool_rounds": 0,
+    "answer": "Changes to `get_netrc_auth` in `utils.py` could break the following parts of the `requests` library:\n\n1. **SessionRedirectMixin.rebuild_auth** (path.py:330):\n   - This method relies on `get_netrc_auth` to fetch new authentication credentials when a redirect occurs. If `get_netrc_auth` changes, it might return different or no credentials, leading to authentication issues during redirects.\n\n2. **SessionRedirectMixin.should_strip_auth** (path.py:154):\n   - This method uses `get_netrc_auth` to determine if authentication should be stripped during redirects. If `get_netrc_auth` changes, it might return different credentials, affecting the logic for stripping or reapplying authentication.\n\n3. **Response.next** (path.py:892):\n   - This method returns a `PreparedRequest` for the next request in a redirect chain. If `get_netrc_auth` changes, it might affect the authentication state of the next request, leading to potential issues with authentication during redirects.\n\n4. **Response.ok** (path.py:862):\n   - This method checks if the response status code is within the range of 200-399 to determine if the request was successful. If `get_netrc_auth` changes, it might affect the authentication state of the request, potentially leading to incorrect status codes being returned.\n\nIn summary, changes to `get_netrc_auth` could break the logic for handling authentication during redirects and the determination of successful requests, as these parts of the library rely on the correct behavior of `get_netrc_auth`.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:330",
+      "path.py:154",
+      "path.py:892",
+      "path.py:862"
+    ],
+    "retrieved": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth",
+      "src/requests/sessions.py::Session.prepare_request",
+      "src/requests/sessions.py::Session.request",
+      "tests/test_utils.py::TestGetNetrcAuth.test_works"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q04",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 14.0,
+    "tool_rounds": 0,
+    "answer": "According to the code, requests removes the Authorization header while following a redirect when the new URL has a different hostname than the original URL. This is handled in the `should_strip_auth` method in `src/requests/sessions.py::SessionRedirectMixin.should_strip_auth` (lines 154-183). Specifically, the method checks if the hostnames of the old and new URLs are different, and if so, it returns `True`, indicating that the Authorization header should be stripped. This is done to avoid leaking credentials when redirecting to a new host.",
+    "citations": [
+      "src/requests/sessions.py:154-183"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth",
+      "src/requests/sessions.py::SessionRedirectMixin.should_strip_auth"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/requests/sessions.py::SessionRedirectMixin.should_strip_auth"
+    ],
+    "must_cite_missing": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q05",
+    "kind": "locate",
+    "hard": true,
+    "seconds": 22.3,
+    "tool_rounds": 0,
+    "answer": "The number of times a failed connection is retried is determined in the `HTTPAdapter` class, specifically in the `__init__` method (path.py:201). The `max_retries` parameter can be an integer or a `Retry` object. If it is an integer, it is converted to a `Retry` object with the specified number of retries and no read retries. If it is a `Retry` object, it is used as is. This setting controls how many times a failed connection will be retried before giving up.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:201"
+    ],
+    "retrieved": [
+      "src/requests/adapters.py::HTTPAdapter.__init__"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/adapters.py::HTTPAdapter.__init__",
+      "src/requests/adapters.py::HTTPAdapter.send"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q06",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 11.5,
+    "tool_rounds": 0,
+    "answer": "The code provided does not show how python-dotenv expands references like `${HOME}` inside values. The functions listed are related to different aspects of the python-dotenv library, such as initializing the DotEnv object, checking if the code is running in an interactive environment, determining if dotenv loading is disabled, and generating a CLI string. However, none of these functions directly handle the expansion of environment variable references like `${HOME}`.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::resolve_variables",
+      "src/dotenv/variables.py::parse_variables",
+      "src/dotenv/main.py::DotEnv.dict"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q07",
+    "kind": "history",
+    "hard": false,
+    "seconds": 8.6,
+    "tool_rounds": 0,
+    "answer": "The code provided does not contain any information about commits or their history. It only shows the current state of the files in the repository. To find the three most recently changed commits for `src/requests/sessions.py`, you would need to look at the commit history of the repository, which is not provided in the given code.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "661970d171d9c3e12e4c789c4768db647d8c4da0",
+      "cd90742ed94d901759e26766197d0ce7c7bd9c8e",
+      "e511bc72777a94c45d004e010c597925092e1efe"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q08",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 18.0,
+    "tool_rounds": 0,
+    "answer": "In the `TimedSerializer.loads` method, it is checked that a timestamped signature has not expired. This is done in the following lines:\n\n```python\n204 |                 base64d, timestamp = signer.unsign(\n205 |                     s, max_age=max_age, return_timestamp=True\n206 |                 )\n```\n\nHere, the `unsign` method of the `signer` object is called with `max_age` and `return_timestamp=True`. If the signature is expired, a `SignatureExpired` exception is raised. This is handled in the following lines:\n\n```python\n213 |             except SignatureExpired:\n214 |                 # The signature was unsigned successfully but was\n215 |                 # expired. Do not try the next signer.\n216 |                 raise\n```\n\nThus, the expiration of the timestamped signature is checked and handled in the `TimedSerializer.loads` method.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/timed.py::TimestampSigner.unsign",
+      "src/itsdangerous/timed.py::TimestampSigner.validate"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q09",
+    "kind": "tests",
+    "hard": true,
+    "seconds": 15.4,
+    "tool_rounds": 0,
+    "answer": "The `TimestampSigner.unsign` method is not directly exercised by any of the tests shown in the provided code. The tests are located in the `tests` directory of the `itsdangerous` repository, but they are not included in the provided code snippet. Therefore, I cannot determine which tests exercise `TimestampSigner.unsign` based on the given information.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "tests/test_itsdangerous/test_timed.py::TestTimestampSigner.test_max_age",
+      "tests/test_itsdangerous/test_timed.py::TestTimestampSigner.test_future_age"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q10",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 43.5,
+    "tool_rounds": 0,
+    "answer": "itsdangerous allows you to rotate secret keys without breaking old signatures by maintaining a list of secret keys in the `secret_keys` attribute. The newest key in this list is used for signing, while older keys are used for verifying signatures. This setup enables a key rotation system where expired keys can be removed from the list without invalidating existing signatures.\n\nThis functionality is explicitly documented in the `Signer` class's `__init__` method (path.py:138-140):\n\n```python\n138 |     def __init__(\n139 |         self,\n140 |         secret_key: str | bytes | cabc.Iterable[str] | cabc.Iterable[bytes],\n141 |         salt: str | bytes | None = b\"itsdangerous.Signer\",\n142 |         sep: str | bytes = b\".\",\n143 |         key_derivation: str | None = None,\n144 |         digest_method: t.Any | None = None,\n145 |         algorithm: SigningAlgorithm | None = None,\n146 |     ):\n147 |         #: The list of secret keys to try for verifying signatures, from\n148 |         #: oldest to newest. The newest (last) key is used for signing.\n149 |         #:\n150 |         #: This allows a key rotation system to keep a list of allowed\n151 |         #: keys and remove expired ones.\n152 |         self.secret_keys: list[bytes] = _make_keys_list(secret_key)\n```\n\nThis allows for seamless rotation of secret keys without breaking existing signatures that were created with older keys.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:138-140"
+    ],
+    "retrieved": [
+      "src/itsdangerous/signer.py::Signer.derive_key",
+      "src/itsdangerous/signer.py::Signer.__init__"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/signer.py::Signer.verify_signature",
+      "src/itsdangerous/signer.py::Signer.derive_key",
+      "src/itsdangerous/signer.py::Signer.__init__"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q11",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 15.7,
+    "tool_rounds": 0,
+    "answer": "The function `find_dotenv` is not called by any of the functions shown in the provided code. The functions `_is_debugger` and `_is_interactive` are nested within `find_dotenv` and are not called directly from outside of `find_dotenv`. The function `list_values` in `src/dotenv/cli.py` calls `dotenv_values`, which reads from a file but does not call `find_dotenv`.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::load_dotenv",
+      "src/dotenv/main.py::dotenv_values",
+      "src/dotenv/ipython.py::IPythonDotEnv.dotenv"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q12",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 10.3,
+    "tool_rounds": 0,
+    "answer": "The `PYTHON_DOTENV_DISABLED` environment variable is checked in the `_load_dotenv_disabled` function, which is located at `src/dotenv/main.py:22`. This function determines if dotenv loading has been disabled by checking if the `PYTHON_DOTENV_DISABLED` environment variable is set and if its value is one of the strings \"1\", \"true\", \"t\", \"yes\", or \"y\".",
+    "citations": [
+      "src/dotenv/main.py:22"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/main.py::_load_dotenv_disabled"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/dotenv/main.py::_load_dotenv_disabled"
+    ],
+    "must_cite_missing": [
+      "src/dotenv/main.py::load_dotenv"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q13",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 34.0,
+    "tool_rounds": 0,
+    "answer": "The function `set_key` avoids leaving a half-written `.env` file when something fails by using a context manager (`rewrite`) to handle file operations. This ensures that the file is only written to if all operations are successful. If an error occurs during the process, the context manager will handle the rollback, leaving the original file unchanged.\n\nHere's how it works:\n\n1. The function opens the `.env` file using the `rewrite` context manager, which ensures that the file is temporarily renamed and a new file is created for writing. This prevents any partial writes to the original file.\n\n2. The function reads the existing content of the `.env` file line by line, checking for the key to update or add.\n\n3. If the key is found, it is updated in the new file. If not found, the original line is copied to the new file.\n\n4. After processing all lines, if the key was not found, the new line is appended to the new file.\n\n5. If any error occurs during these operations, the context manager will automatically handle the rollback, restoring the original file and leaving no half-written content.\n\nThis approach ensures that the `.env` file remains consistent and complete, even if an error occurs during the update process.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::rewrite",
+      "src/dotenv/main.py::_discard_temp_file"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q14",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 12.9,
+    "tool_rounds": 0,
+    "answer": "The `rewrite` context manager is used in the `src/dotenv/main.py::rewrite` function, as shown in the code snippet provided. This function is responsible for rewriting a file while ensuring that the original file is not lost in case of an error during the rewrite process.",
+    "citations": [
+      "src/dotenv/main.py:162-221"
+    ],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::set_key",
+      "src/dotenv/main.py::unset_key"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q15",
+    "kind": "impact",
+    "hard": false,
+    "seconds": 17.6,
+    "tool_rounds": 0,
+    "answer": "If `parse_stream` in `parser.py` changes, it could break the `unset_key` function in `main.py` (path.py:288). The `unset_key` function relies on `parse_stream` to read and parse the `.env` file. If the structure of the output from `parse_stream` changes, the `unset_key` function may fail to correctly identify and remove the key, leading to incorrect behavior or errors.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:288"
+    ],
+    "retrieved": [
+      "src/dotenv/main.py::unset_key"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::DotEnv.parse",
+      "src/dotenv/main.py::set_key",
+      "src/dotenv/main.py::unset_key"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q16",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 26.6,
+    "tool_rounds": 0,
+    "answer": "According to the code, `find_dotenv` walks up the folders looking for the file by using the `_walk_to_root` function. This function yields directories starting from the given directory up to the root. The `find_dotenv` function then checks each directory yielded by `_walk_to_root` for the presence of the specified file. If the file is found, the function returns the path to the file. If the file is not found after checking all directories up to the root, the function returns an empty string.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/main.py::find_dotenv",
+      "src/dotenv/main.py::_walk_to_root"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::find_dotenv",
+      "src/dotenv/main.py::_walk_to_root"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q17",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 25.7,
+    "tool_rounds": 0,
+    "answer": "The code provided does not contain any information about how the `override=False` parameter works when a value refers to `${X}` and `X` is set both earlier in the `.env` file and in the OS environment. The code snippets provided are from the `python-dotenv` library, but they do not address the specific behavior of the `override=False` parameter in the context of environment variable resolution.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::resolve_variables"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q18",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 9.4,
+    "tool_rounds": 0,
+    "answer": "The `${NAME:-default}` syntax is not parsed in the provided code. The code does not handle the syntax for default values in environment variable substitution. The `Variable.resolve` method attempts to resolve the variable from the environment, but it does not use the default value if the environment variable is not set. Instead, it returns an empty string if the environment variable is not found.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/variables.py::Variable.resolve"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/variables.py::parse_variables",
+      "src/dotenv/variables.py::Variable.resolve"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q19",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 21.9,
+    "tool_rounds": 0,
+    "answer": "The dotenv run command passes the .env variables to the program it starts by using the `run_command` function, which is defined in `src/dotenv/cli.py::run_command` (line 214). This function takes a command and an environment dictionary as arguments. It then creates a new environment dictionary that includes the current environment variables and the variables from the .env file. This new environment dictionary is then passed to the `os.execvpe` function, which replaces the current process with the specified command and uses the new environment dictionary.",
+    "citations": [
+      "src/dotenv/cli.py:214"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/cli.py::run",
+      "src/dotenv/cli.py::run_command"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/dotenv/cli.py::run_command"
+    ],
+    "must_cite_missing": [
+      "src/dotenv/cli.py::run"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q20",
+    "kind": "tests",
+    "hard": false,
+    "seconds": 14.1,
+    "tool_rounds": 0,
+    "answer": "The code provided does not include any tests that specifically check if `PYTHON_DOTENV_DISABLED` stops `load_dotenv`. The functions and methods listed are related to loading `.env` files and handling environment variables, but they do not include test cases for the specific behavior you're asking about.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "tests/test_main.py::test_load_dotenv_disabled",
+      "tests/test_main.py::test_load_dotenv_disabled_notification"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q21",
+    "kind": "history",
+    "hard": false,
+    "seconds": 10.7,
+    "tool_rounds": 0,
+    "answer": "The code provided does not contain any information about commits or changes to `src/dotenv/parser.py`. Therefore, it is not possible to determine which three commits most recently changed `src/dotenv/parser.py` based on the given data.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "bad5771ce54fd643538f177aab1465e4375e2039",
+      "f5485a61eefa5e686d6d5bdc7aa9ad6b104b1e92",
+      "f7b18d9c72d1abcc2ad4023424b84f5bee30d266"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q22",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 14.5,
+    "tool_rounds": 0,
+    "answer": "The code provided does not address what happens to a line in a `.env` file that cannot be parsed. The functions listed are related to various operations on `.env` files, such as locating, loading, and modifying them, but they do not include error handling for parsing errors. Therefore, the question cannot be answered based on the given code.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/parser.py::parse_binding",
+      "src/dotenv/main.py::with_warn_for_invalid_lines"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q23",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 11.8,
+    "tool_rounds": 0,
+    "answer": "The signature comparison is performed in constant time in the `verify_signature` method of the `SigningAlgorithm` class, specifically in the line:\n\n```python\n28 |         return hmac.compare_digest(sig, self.get_signature(key, value))\n```\n\nThis line uses `hmac.compare_digest`, which is designed to compare two strings in constant time, making it safe against timing attacks.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [
+      "src/itsdangerous/signer.py::SigningAlgorithm.verify_signature",
+      "src/itsdangerous/signer.py::Signer.verify_signature"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/signer.py::SigningAlgorithm.verify_signature",
+      "src/itsdangerous/signer.py::Signer.verify_signature"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q24",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 9.3,
+    "tool_rounds": 0,
+    "answer": "The function `base64_decode` is called by the function `load_payload` in `src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload` at path.py:37.",
+    "citations": [
+      "src/itsdangerous/url_safe.py:23-53"
+    ],
+    "bad_citations": [
+      "path.py:37"
+    ],
+    "retrieved": [
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload"
+    ],
+    "must_cite_missing": [
+      "src/itsdangerous/signer.py::Signer.verify_signature",
+      "src/itsdangerous/timed.py::TimestampSigner.unsign"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q25",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 29.3,
+    "tool_rounds": 0,
+    "answer": "The URL-safe serializer in the `itsdangerous` library does not compress the payload by default. The payload is typically encoded in a URL-safe base64 format and then optionally signed. The compression of the payload is not a built-in feature of the serializer.\n\nIf the payload is compressed, it would need to be done before encoding it into the base64 format. The serializer itself does not handle compression or decompression of the payload.\n\nWhen the payload is loaded, the serializer checks if the payload is compressed by attempting to decode it using the base64 decoder. If the decoding is successful, it assumes that the payload is not compressed and proceeds to deserialize it. If the decoding fails, it may indicate that the payload is compressed, but the serializer does not have the capability to decompress it.\n\nIn summary, the URL-safe serializer in `itsdangerous` does not compress the payload by default, and it does not have the capability to decompress a payload that has been compressed. The compression and decompression of the payload would need to be handled separately from the serialization and deserialization process.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.dump_payload",
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q26",
+    "kind": "impact",
+    "hard": false,
+    "seconds": 44.2,
+    "tool_rounds": 0,
+    "answer": "If `Signer.derive_key` changes, it could break the validation process in several ways, as it is used to derive the key used for signing and verifying data. Specifically, the following could break:\n\n1. **Validation in `Signer.validate` (path.py:258-266)**:\n   - The `validate` method relies on the key derived by `Signer.derive_key` to verify the signature. If the key derivation changes, the signature verification might fail, leading to incorrect validation results.\n\n2. **Validation in `TimestampSigner.validate` (path.py:160-167)**:\n   - Similar to `Signer.validate`, `TimestampSigner.validate` uses the key derived by `Signer.derive_key` to verify the signature. Any change in key derivation could lead to incorrect validation results.\n\n3. **Unsigning in `TimestampSigner.unsign` (path.py:72-131)**:\n   - The `unsign` method also relies on the key derived by `Signer.derive_key` to verify the signature. Changes in key derivation could lead to incorrect or failed unsigning operations.\n\n4. **Loading in `TimedSerializer.loads` (path.py:185-220)**:\n   - The `loads` method uses the `unsign` method from `TimestampSigner`, which in turn depends on the key derived by `Signer.derive_key`. Any change in key derivation could lead to incorrect or failed loading operations.\n\nIn summary, any change to `Signer.derive_key` could break the validation and unloading processes in the `Signer`, `TimestampSigner`, and `TimedSerializer` classes, as these classes rely on the key derived by `Signer.derive_key` for their operations.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:258-266",
+      "path.py:160-167",
+      "path.py:72-131",
+      "path.py:185-220"
+    ],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/signer.py::Signer.get_signature",
+      "src/itsdangerous/signer.py::Signer.verify_signature"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q27",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 17.4,
+    "tool_rounds": 0,
+    "answer": "The `loads_unsafe` method in `src/itsdangerous/serializer.py` does not directly return anything when the signature is wrong. Instead, it raises a `BadSignature` exception if the signature does not match. This exception is raised because the `unsign` method in `src/itsdangerous/signer.py` fails to verify the signature, as shown in the following code snippet:\n\n```python\n255 |         raise BadSignature(f\"Signature {sig!r} does not match\", payload=value)\n```\n\nThis line is part of the `unsign` method, which is called by `loads_unsafe` when it attempts to unsign the value. If the signature is wrong, a `BadSignature` exception is raised with a message indicating that the signature does not match.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/serializer.py::Serializer._loads_unsafe_impl"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q28",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 13.0,
+    "tool_rounds": 0,
+    "answer": "According to the code, itsdangerous refuses a separator that could appear in a signature in the `Signer.__init__` method, specifically at path.py:147. The code checks if the separator is in the base64 alphabet and raises a `ValueError` if it is, as this could cause issues with the signature verification process.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:147"
+    ],
+    "retrieved": [
+      "src/itsdangerous/signer.py::Signer.__init__"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/signer.py::Signer.__init__"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q29",
+    "kind": "tests",
+    "hard": false,
+    "seconds": 12.9,
+    "tool_rounds": 0,
+    "answer": "The tests that check key rotation and fallback signers are not explicitly shown in the provided code. The code snippets provided are part of the `itsdangerous` library and describe how the library handles secret keys and signers, but they do not include specific test cases. To find the tests, you would need to look at the test suite for the `itsdangerous` library, which is not included in the provided code.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "tests/test_itsdangerous/test_signer.py::TestSigner.test_secret_keys",
+      "tests/test_itsdangerous/test_serializer.py::TestSerializer.test_fallback_signers"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q30",
+    "kind": "history",
+    "hard": false,
+    "seconds": 9.3,
+    "tool_rounds": 0,
+    "answer": "The provided code does not contain any information about commits or changes to `src/itsdangerous/timed.py`. Therefore, it cannot answer the question about which three commits most recently changed `src/itsdangerous/timed.py`.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "c294b2fb47447d83be02470525c9c6292ce5fd74",
+      "2b4057a393a3a3ac30ffec644f3985bfbd4ef155",
+      "999ce7af1f0502a224d33338e6ded8bc1e81cb2f"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q31",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 19.2,
+    "tool_rounds": 0,
+    "answer": "According to the code, `Serializer.loads` tries signers in the following order:\n\n1. The configured signer (path.py:295).\n2. Each signer specified in `fallback_signers` (path.py:297-307).\n\nThe `iter_unsigners` method (path.py:287-307) yields the configured signer first, then iterates over each fallback signer. For each fallback signer, it constructs a signer object using the secret keys and any additional keyword arguments provided. The `loads` method (path.py:328-343) then attempts to unsign the input string using each signer in the order they are yielded by `iter_unsigners`. If any signer successfully unsigns the string, the corresponding payload is returned. If all signers fail, a `BadSignature` exception is raised.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:295",
+      "path.py:297-307",
+      "path.py:287-307",
+      "path.py:328-343"
+    ],
+    "retrieved": [
+      "src/itsdangerous/serializer.py::Serializer.loads",
+      "src/itsdangerous/serializer.py::Serializer.iter_unsigners"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/serializer.py::Serializer.loads",
+      "src/itsdangerous/serializer.py::Serializer.iter_unsigners"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q32",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 11.6,
+    "tool_rounds": 0,
+    "answer": "The function `should_bypass_proxies` is not called by any of the functions listed in the provided code.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/utils.py::get_environ_proxies",
+      "src/requests/utils.py::resolve_proxies"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q33",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 7.7,
+    "tool_rounds": 0,
+    "answer": "The function `get_encoding_from_headers` is not called by any of the functions listed in the provided code.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/adapters.py::HTTPAdapter.build_response",
+      "src/requests/utils.py::get_unicode_from_response"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q34",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 11.8,
+    "tool_rounds": 0,
+    "answer": "The code provided does not directly answer when requests change the HTTP method while following a redirect. The functions and methods shown are related to handling responses and redirects, but they do not explicitly show where or when the HTTP method is changed during the redirect process.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_method"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q35",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 16.4,
+    "tool_rounds": 0,
+    "answer": "The Content-Length header of a request is set in the `prepare_content_length` method of the `PreparedRequest` class, located at path.py:654. This method checks if the request body is not None and calculates its length. If the length exists, it sets the Content-Length header to this length. If the body is None but the method is not GET or HEAD, it sets the Content-Length to 0.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:654"
+    ],
+    "retrieved": [
+      "src/requests/models.py::PreparedRequest.prepare_content_length"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/models.py::PreparedRequest.prepare_content_length"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q36",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 39.5,
+    "tool_rounds": 0,
+    "answer": "### Session Settings and Per-Request Settings Merging\n\nSession settings and per-request settings are merged in the `Session.prepare_request` method (path.py:511). This method constructs a `PreparedRequest` by merging settings from the `Request` instance and those of the `Session`. The merging is done using the `merge_setting` function (path.py:76), which handles the merging of dictionary settings and other types of settings.\n\nFor example, headers are merged as follows:\n```python\nheaders=merge_setting(\n    request.headers, self.headers, dict_class=CaseInsensitiveDict\n),\n```\nThis ensures that headers set on the request take precedence over those set on the session, but if a header is not set on the request, the session's header is used.\n\n### Removing a Session Header\n\nA request can remove a session header by setting the corresponding header to `None` in the request. The `merge_setting` function (path.py:76) will then remove the key from the merged dictionary if its value is `None`.\n\nFor example, to remove the `User-Agent` header from a request, you can set it to `None`:\n```python\nheaders={'User-Agent': None}\n```\nThis will ensure that the `User-Agent` header is not included in the final request, overriding any header set on the session.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:511",
+      "path.py:76"
+    ],
+    "retrieved": [
+      "src/requests/sessions.py::merge_setting"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/sessions.py::merge_setting"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q37",
+    "kind": "impact",
+    "hard": false,
+    "seconds": 41.1,
+    "tool_rounds": 0,
+    "answer": "If `super_len` in `utils.py` changes, it could break the following parts of the code:\n\n1. **src/requests/sessions.py::SessionRedirectMixin.rebuild_auth** (lines 324-332):\n   - The method `rebuild_auth` uses `super_len` to determine the length of the request body. If `super_len` changes, it might affect how the `Authorization` header is removed or reapplied during redirects.\n\n2. **src/requests/sessions.py::SessionRedirectMixin.should_strip_auth** (lines 154-183):\n   - The method `should_strip_auth` uses `super_len` to compare the lengths of the old and new URLs. If `super_len` changes, it might affect the logic for determining whether to strip the `Authorization` header.\n\n3. **src/requests/models.py::Response.next** (lines 892-893):\n   - The method `next` uses `super_len` to determine if there is a next request in the redirect chain. If `super_len` changes, it might affect the logic for handling redirects.\n\n4. **src/requests/models.py::Response.ok** (lines 862-874):\n   - The method `ok` uses `super_len` to check if the response status code is between 200 and 400. If `super_len` changes, it might affect the logic for determining if the response is successful.\n\nIn summary, changes to `super_len` could potentially break the logic for handling redirects, authentication, and response status checks in the `requests` library.",
+    "citations": [
+      "src/requests/sessions.py:309-332",
+      "src/requests/sessions.py:154-184",
+      "src/requests/models.py:892-894",
+      "src/requests/models.py:862-874"
+    ],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/models.py::PreparedRequest.prepare_body",
+      "src/requests/models.py::PreparedRequest.prepare_content_length"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q38",
+    "kind": "tests",
+    "hard": false,
+    "seconds": 14.3,
+    "tool_rounds": 0,
+    "answer": "The function `should_bypass_proxies` is not covered by any tests in the provided code. The code snippet for `should_bypass_proxies` is located at `src/requests/utils.py::should_bypass_proxies` (lines 810-869).",
+    "citations": [
+      "src/requests/utils.py:810-869"
+    ],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "tests/test_utils.py::test_should_bypass_proxies"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q39",
+    "kind": "history",
+    "hard": false,
+    "seconds": 7.9,
+    "tool_rounds": 0,
+    "answer": "The code provided does not contain any information about commits or their history. Therefore, it is not possible to determine which three commits most recently changed `src/requests/utils.py` based on the given data.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "661970d171d9c3e12e4c789c4768db647d8c4da0",
+      "a4f9a5999bdb9bf2d6e7c8aa973b28cacb17134f",
+      "3816cfa1abd42dca21b9e837f26c59b246016aaf"
+    ]
+  },
+  {
+    "setup": "keyword",
+    "id": "q40",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 19.5,
+    "tool_rounds": 0,
+    "answer": "According to the code, requests assumes \"ISO-8859-1\" for a response whose Content-Type has no charset. This is specified in the `get_encoding_from_headers` function at path.py:586.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:586"
+    ],
+    "retrieved": [
+      "src/requests/utils.py::get_encoding_from_headers"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/utils.py::get_encoding_from_headers"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q01",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 18.7,
+    "tool_rounds": 0,
+    "answer": "The cookies from a response are saved into the session's cookie jar by the `extract_cookies_to_jar` function, which is defined in `src/requests/cookies.py` at line 135. This function takes a `CookieJar`, a `PreparedRequest`, and a `response` as parameters. It checks if the response has an `_original_response` attribute and, if so, extracts the cookies from the response into the provided `CookieJar` using the `jar.extract_cookies(res, req)` method, where `res` is a `MockResponse` object created from the `_original_response` and `req` is a `MockRequest` object created from the `request`.",
+    "citations": [
+      "src/requests/cookies.py:135"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/requests/cookies.py::extract_cookies_to_jar"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/requests/cookies.py::extract_cookies_to_jar"
+    ],
+    "must_cite_missing": [
+      "src/requests/sessions.py::Session.send"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q02",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 8.3,
+    "tool_rounds": 0,
+    "answer": "The function `extract_cookies_to_jar` is not called by any of the functions listed in the provided code.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/adapters.py::HTTPAdapter.build_response",
+      "src/requests/auth.py::HTTPDigestAuth.handle_401",
+      "src/requests/sessions.py::SessionRedirectMixin.resolve_redirects",
+      "src/requests/sessions.py::Session.send"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q03",
+    "kind": "impact",
+    "hard": false,
+    "seconds": 22.9,
+    "tool_rounds": 0,
+    "answer": "Changes to `get_netrc_auth` in `utils.py` could break the following parts of the code:\n\n1. **`SessionRedirectMixin.rebuild_auth` in `sessions.py` (path.py:330)**:\n   - This method relies on `get_netrc_auth` to fetch new authentication credentials when a redirect occurs. If `get_netrc_auth` changes, it might return different or no credentials, leading to potential issues in authentication handling during redirects.\n\n2. **`urldefragauth` in `utils.py` (path.py:1134)**:\n   - This function removes the authentication part from a URL. If `get_netrc_auth` changes how it handles authentication, it might affect the output of `urldefragauth`, potentially leading to incorrect URL processing.\n\n3. **`get_auth_from_url` in `utils.py` (path.py:1080)**:\n   - This function extracts authentication credentials from a URL. If `get_netrc_auth` changes how it handles authentication, it might affect the output of `get_auth_from_url`, potentially leading to incorrect extraction of credentials.\n\nThese parts of the code depend on the behavior of `get_netrc_auth` to handle authentication, and any changes to this function could potentially break these dependencies.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:330",
+      "path.py:1134",
+      "path.py:1080"
+    ],
+    "retrieved": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth",
+      "src/requests/sessions.py::Session.prepare_request",
+      "src/requests/sessions.py::Session.request",
+      "tests/test_utils.py::TestGetNetrcAuth.test_works"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q04",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 18.7,
+    "tool_rounds": 0,
+    "answer": "According to the code, requests removes the Authorization header while following a redirect when the `should_strip_auth` method returns `True`. This method checks if the hostname of the old URL and the new URL are different, or if there is a redirect from HTTP to HTTPS on the standard ports (80 to 443). If either condition is met, the `Authorization` header is removed from the request to avoid leaking credentials.\n\nThe `rebuild_auth` method is responsible for rebuilding the authentication headers after a redirect. It checks if the `Authorization` header is present in the request and if `should_strip_auth` returns `True`. If both conditions are met, the `Authorization` header is removed from the request.\n\nThe `should_strip_auth` method is defined in `src/requests/sessions.py::SessionRedirectMixin.should_strip_auth` (lines 154-184). The `rebuild_auth` method is defined in `src/requests/sessions.py::SessionRedirectMixin.rebuild_auth` (lines 309-332).",
+    "citations": [
+      "src/requests/sessions.py:154-184",
+      "src/requests/sessions.py:309-332"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth",
+      "src/requests/sessions.py::SessionRedirectMixin.should_strip_auth"
+    ],
+    "on_target_citations": 2,
+    "must_cite_found": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth",
+      "src/requests/sessions.py::SessionRedirectMixin.should_strip_auth"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "setup": "vector",
+    "id": "q05",
+    "kind": "locate",
+    "hard": true,
+    "seconds": 14.9,
+    "tool_rounds": 0,
+    "answer": "The code provided does not contain any information about how many times a failed connection is retried. The functions listed are related to handling redirects and authentication, but do not address connection retries.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/adapters.py::HTTPAdapter.__init__",
+      "src/requests/adapters.py::HTTPAdapter.send"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q06",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 25.5,
+    "tool_rounds": 0,
+    "answer": "The `python-dotenv` library expands references like `${HOME}` inside values using POSIX variable expansion. This is handled in the `DotEnv.dict` method, specifically in the line:\n\n```python\n88 |             self._dict = OrderedDict(resolve_variables(raw_values, override=self.override))\n```\n\nThis line calls the `resolve_variables` function, which is responsible for expanding variables like `${HOME}`. The `resolve_variables` function is not shown in the provided code, but it is likely implemented elsewhere in the library to handle the expansion of environment variables and other references within the `.env` file values.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/main.py::DotEnv.dict"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::resolve_variables",
+      "src/dotenv/variables.py::parse_variables",
+      "src/dotenv/main.py::DotEnv.dict"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q07",
+    "kind": "history",
+    "hard": false,
+    "seconds": 14.1,
+    "tool_rounds": 0,
+    "answer": "The provided code does not contain any information about commits or their timestamps. Therefore, it is not possible to determine which three commits most recently changed `src/requests/sessions.py` based on the given data.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "661970d171d9c3e12e4c789c4768db647d8c4da0",
+      "cd90742ed94d901759e26766197d0ce7c7bd9c8e",
+      "e511bc72777a94c45d004e010c597925092e1efe"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q08",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 23.0,
+    "tool_rounds": 0,
+    "answer": "In the `TimedSerializer.loads` function, it checks if a timestamped signature has not expired by catching the `SignatureExpired` exception. This is done in the following code snippet (src/itsdangerous/timed.py:213-215):\n\n```python\n213 |             except SignatureExpired:\n214 |                 # The signature was unsigned successfully but was\n215 |                 # expired. Do not try the next signer.\n216 |                 raise\n```\n\nIf a `SignatureExpired` exception is caught, it means that the signature has expired, and the function re-raises this exception.",
+    "citations": [
+      "src/itsdangerous/timed.py:213-215"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/itsdangerous/timed.py::TimestampSigner.unsign",
+      "src/itsdangerous/timed.py::TimestampSigner.validate"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/timed.py::TimestampSigner.unsign",
+      "src/itsdangerous/timed.py::TimestampSigner.validate"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q09",
+    "kind": "tests",
+    "hard": true,
+    "seconds": 16.5,
+    "tool_rounds": 0,
+    "answer": "The tests that exercise `TimestampSigner.unsign` are found in the `TimedSerializer.loads` function, specifically in the lines:\n\n- `base64d, timestamp = signer.unsign(s, max_age=max_age, return_timestamp=True)` (line 204)\n- `payload = self.load_payload(base64d)` (line 207)\n- `return payload, timestamp` (line 210)\n- `return payload` (line 212)\n\nThese lines demonstrate how `TimestampSigner.unsign` is called with `return_timestamp=True` to validate the signature and extract the timestamp.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "tests/test_itsdangerous/test_timed.py::TestTimestampSigner.test_max_age",
+      "tests/test_itsdangerous/test_timed.py::TestTimestampSigner.test_future_age"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q10",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 18.6,
+    "tool_rounds": 0,
+    "answer": "itsdangerous allows you to rotate secret keys without breaking old signatures by maintaining a list of secret keys in the `secret_keys` attribute. When signing a new message, it uses the newest (last) key in the list. When verifying a signature, it tries each key in the list from oldest to newest until it finds a key that can verify the signature. This allows for key rotation, where old keys are removed from the list and new keys are added, without breaking existing signatures that were signed with older keys.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [
+      "src/itsdangerous/signer.py::Signer.__init__"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/signer.py::Signer.verify_signature",
+      "src/itsdangerous/signer.py::Signer.derive_key",
+      "src/itsdangerous/signer.py::Signer.__init__"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q11",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 13.0,
+    "tool_rounds": 0,
+    "answer": "The function `find_dotenv` is called by the following functions:\n\n1. `IPythonDotEnv.dotenv` in `src/dotenv/ipython.py` at line 39.\n2. `dotenv_values` in `src/dotenv/main.py` at line 508.\n3. `get` in `src/dotenv/cli.py` at line 149.",
+    "citations": [
+      "src/dotenv/ipython.py:39",
+      "src/dotenv/main.py:508",
+      "src/dotenv/cli.py:149"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/main.py::dotenv_values",
+      "src/dotenv/ipython.py::IPythonDotEnv.dotenv"
+    ],
+    "on_target_citations": 2,
+    "must_cite_found": [
+      "src/dotenv/main.py::dotenv_values",
+      "src/dotenv/ipython.py::IPythonDotEnv.dotenv"
+    ],
+    "must_cite_missing": [
+      "src/dotenv/main.py::load_dotenv"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q12",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 13.2,
+    "tool_rounds": 0,
+    "answer": "The `PYTHON_DOTENV_DISABLED` environment variable is checked in the `load_dotenv` function, specifically at line 460. If this variable is set to a truthy value, the function logs a debug message and returns `False`, effectively disabling the loading of the `.env` file.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/main.py::_load_dotenv_disabled",
+      "src/dotenv/main.py::load_dotenv"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::_load_dotenv_disabled",
+      "src/dotenv/main.py::load_dotenv"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q13",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 32.8,
+    "tool_rounds": 0,
+    "answer": "The function `set_key` in `src/dotenv/main.py` (lines 224-283) avoids leaving a half-written `.env` file when something fails by using a context manager (`rewrite`) to handle file operations. This ensures that the file is only written to if all operations are successful. If an error occurs during the process, the context manager will handle the rollback, leaving the original file unchanged.\n\nHere's a breakdown of how it works:\n\n1. **Context Manager (`rewrite`)**: The `rewrite` function is used to open the `.env` file for reading and writing. It ensures that the file is only written to if all operations are successful. If an error occurs, the context manager will handle the rollback, leaving the original file unchanged.\n\n2. **File Operations**: The function reads the existing `.env` file line by line, checks for the key to update, and writes the updated key-value pair to the destination file. If the key is not found, it appends the new key-value pair to the end of the file.\n\n3. **Error Handling**: If an error occurs during the file operations, the context manager will handle the rollback, leaving the original file unchanged. This ensures that the `.env` file is not left in a half-written state.\n\nIn summary, the `rewrite` context manager in `set_key` ensures that the `.env` file is only written to if all operations are successful, preventing half-written files in case of errors.",
+    "citations": [
+      "src/dotenv/main.py:224-283"
+    ],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::rewrite",
+      "src/dotenv/main.py::_discard_temp_file"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q14",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 9.5,
+    "tool_rounds": 0,
+    "answer": "The `rewrite` function uses the `rewrite` context manager, which is defined in the same file (`src/dotenv/main.py`). The context manager is used to handle the rewriting of a file, ensuring that the original file is not modified until the new content is successfully written to a temporary file. The `rewrite` function is defined in path.py:162.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:162"
+    ],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::set_key",
+      "src/dotenv/main.py::unset_key"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q15",
+    "kind": "impact",
+    "hard": false,
+    "seconds": 18.7,
+    "tool_rounds": 0,
+    "answer": "If `parse_stream` in `parser.py` changes, it could break the functionality of the `DotEnv.parse` method in `main.py` and the `stream_file` method in `cli.py`. This is because `parse_stream` is used to read and parse the environment variables from a stream, and any changes to its implementation could affect how the environment variables are read and interpreted. Specifically, changes to `parse_stream` could impact how the `Reader` object is used to read and parse the input stream, which could in turn affect how the `parse_binding` function is called and how the resulting `Binding` objects are generated. This could lead to errors or unexpected behavior when the environment variables are accessed or used in the application.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/main.py::DotEnv.parse"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::DotEnv.parse",
+      "src/dotenv/main.py::set_key",
+      "src/dotenv/main.py::unset_key"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q16",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 13.8,
+    "tool_rounds": 0,
+    "answer": "The `find_dotenv` function walks up the folders looking for the file by iterating through the parent directories starting from the current working directory or the directory of the calling script. This is done in the `_walk_to_root` function, which is called on line 420 of `src/dotenv/main.py`. The function continues to move up the directory tree until it either finds the file or reaches the root directory.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/main.py::find_dotenv"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::find_dotenv",
+      "src/dotenv/main.py::_walk_to_root"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q17",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 20.4,
+    "tool_rounds": 0,
+    "answer": "When a value in the `.env` file refers to `${X}` and `X` is set both earlier in the `.env` file and in the OS environment, the value from the OS environment is used. This is because the `override=False` parameter in the `load_dotenv` function prevents the `.env` file from overriding existing environment variables. The relevant code is in `src/dotenv/main.py::load_dotenv` at line 445, where the `override` parameter is passed to the `DotEnv` constructor.",
+    "citations": [
+      "src/dotenv/main.py:445"
+    ],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::resolve_variables"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q18",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 11.0,
+    "tool_rounds": 0,
+    "answer": "The `${NAME:-default}` syntax is parsed in the `parse_variables` function in `src/dotenv/variables.py` at line 73. The `Variable` class is then initialized with the parsed name and default value at line 49. The `resolve` method of the `Variable` class uses the default value if the environment variable is not set at line 65.",
+    "citations": [
+      "src/dotenv/variables.py:73"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/variables.py::parse_variables",
+      "src/dotenv/variables.py::Variable.resolve"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/dotenv/variables.py::parse_variables"
+    ],
+    "must_cite_missing": [
+      "src/dotenv/variables.py::Variable.resolve"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q19",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 35.8,
+    "tool_rounds": 0,
+    "answer": "The `dotenv run` command passes the `.env` variables to the program it starts by loading the `.env` file and setting its variables as environment variables in the current process. This is done in the following steps:\n\n1. The `run` function in `src/dotenv/cli.py` is called with the command and the `.env` file path.\n2. The `.env` file is loaded using the `load_dotenv` function in `src/dotenv/main.py`, which reads the file and parses its contents into a dictionary.\n3. The `set_as_environment_variables` method of the `DotEnv` class is called, which sets the variables from the dictionary as environment variables in the current process.\n4. The `run_command` function in `src/dotenv/cli.py` is then called with the command and the dictionary of environment variables.\n5. The `run_command` function creates a new environment dictionary by copying the current environment variables and updating them with the variables from the dictionary.\n6. The `run_command` function then replaces the current process with the specified command and the new environment dictionary.\n\nThis process ensures that the `.env` variables are available to the program that is started by the `dotenv run` command.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/cli.py::run",
+      "src/dotenv/cli.py::run_command"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/cli.py::run",
+      "src/dotenv/cli.py::run_command"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q20",
+    "kind": "tests",
+    "hard": false,
+    "seconds": 14.0,
+    "tool_rounds": 0,
+    "answer": "The code provided does not include any tests that specifically check if `PYTHON_DOTENV_DISABLED` stops `load_dotenv`. The functions and methods provided are for loading environment variables from a `.env` file and handling the `PYTHON_DOTENV_DISABLED` environment variable, but there is no test code included in the provided data.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "tests/test_main.py::test_load_dotenv_disabled",
+      "tests/test_main.py::test_load_dotenv_disabled_notification"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q21",
+    "kind": "history",
+    "hard": false,
+    "seconds": 14.5,
+    "tool_rounds": 0,
+    "answer": "The code provided does not contain any information about commits or their history. Therefore, it is not possible to determine which three commits most recently changed `src/dotenv/parser.py` based on the given data.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "bad5771ce54fd643538f177aab1465e4375e2039",
+      "f5485a61eefa5e686d6d5bdc7aa9ad6b104b1e92",
+      "f7b18d9c72d1abcc2ad4023424b84f5bee30d266"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q22",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 23.6,
+    "tool_rounds": 0,
+    "answer": "A line in a `.env` file that cannot be parsed is handled by the `parse` method in `src/dotenv/main.py::DotEnv.parse` (line 95). This method iterates over each line in the `.env` file and attempts to parse it using the `with_warn_for_invalid_lines` context manager (line 97). If a line cannot be parsed, the `with_warn_for_invalid_lines` context manager will log a warning (line 100) and continue to the next line.",
+    "citations": [
+      "src/dotenv/main.py:95"
+    ],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/parser.py::parse_binding",
+      "src/dotenv/main.py::with_warn_for_invalid_lines"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q23",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 18.0,
+    "tool_rounds": 0,
+    "answer": "A signature is compared in constant time in the `verify_signature` method of the `SigningAlgorithm` class, located at `src/itsdangerous/signer.py:28`. This is done using the `hmac.compare_digest` function, which is designed to compare two strings in constant time to prevent timing attacks.",
+    "citations": [
+      "src/itsdangerous/signer.py:28"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/itsdangerous/signer.py::SigningAlgorithm.verify_signature"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/itsdangerous/signer.py::SigningAlgorithm.verify_signature"
+    ],
+    "must_cite_missing": [
+      "src/itsdangerous/signer.py::Signer.verify_signature"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q24",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 12.6,
+    "tool_rounds": 0,
+    "answer": "The function `base64_decode` is called in the following places:\n\n1. `src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload` at line 37 (path.py:23).\n2. `src/itsdangerous/serializer.py::Serializer.dumps` at line 314 (path.py:309).\n\nThese are the only places in the provided code where `base64_decode` is explicitly called.",
+    "citations": [
+      "src/itsdangerous/url_safe.py:37",
+      "src/itsdangerous/serializer.py:314"
+    ],
+    "bad_citations": [
+      "path.py:23",
+      "path.py:309"
+    ],
+    "retrieved": [
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload"
+    ],
+    "must_cite_missing": [
+      "src/itsdangerous/signer.py::Signer.verify_signature",
+      "src/itsdangerous/timed.py::TimestampSigner.unsign"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q25",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 95.5,
+    "tool_rounds": 0,
+    "answer": "The URL-safe serializer compresses the payload when the length of the compressed data is less than the length of the uncompressed data. This is done in the `dump_payload` method of `URLSafeSerializerMixin` (path.py:55-68). If the compressed data is smaller, it is used instead of the uncompressed data, and a period (`.`) is prepended to indicate that the data has been compressed.\n\nWhen the payload is loaded, the `load_payload` method of `URLSafeSerializerMixin` (path.py:23-52) checks if the payload starts with a period. If it does, it removes the period and attempts to decompress the payload using `zlib.decompress`. If the payload does not start with a period, it is assumed to be uncompressed.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:55-68",
+      "path.py:23-52"
+    ],
+    "retrieved": [
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.dump_payload",
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.dump_payload",
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q26",
+    "kind": "impact",
+    "hard": false,
+    "seconds": 31.3,
+    "tool_rounds": 0,
+    "answer": "If `Signer.derive_key` changes, it could break the following parts of the code:\n\n1. **Signature Verification**: The `verify_signature` method in `signer.py` (path.py:227) uses `derive_key` to generate a key for verifying the signature. If `derive_key` changes, the keys used for verification might be different, leading to failed signature verification.\n\n2. **Timed Signature Verification**: The `loads` method in `timed.py` (path.py:185) iterates over multiple signers and uses `derive_key` to verify signatures. Any change in `derive_key` could affect the keys used for verification, potentially leading to failed signature verification.\n\n3. **Iterating Over Signers**: The `iter_unsigners` method in `serializer.py` (path.py:287) constructs signers and uses `derive_key` to derive keys. If `derive_key` changes, the keys used for signing and verification might be different, leading to issues with signature verification.\n\n4. **Key Derivation Logic**: The `Signer` class in `signer.py` (path.py:182) has different key derivation methods (`concat`, `django-concat`, `hmac`, `none`). Any change in the logic of these methods could affect the keys derived, leading to potential issues with signature verification.\n\nIn summary, changes to `Signer.derive_key` could break the key derivation process, leading to failed signature verification in various parts of the code.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:227",
+      "path.py:185",
+      "path.py:287",
+      "path.py:182"
+    ],
+    "retrieved": [
+      "src/itsdangerous/signer.py::Signer.verify_signature"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/signer.py::Signer.get_signature",
+      "src/itsdangerous/signer.py::Signer.verify_signature"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q27",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 10.8,
+    "tool_rounds": 0,
+    "answer": "The `loads_unsafe` method in the `Serializer` class (path.py:349) returns a tuple `(signature_valid, payload)` when the signature is wrong. Specifically, if the signature validation fails, it returns `(False, None)` (path.py:383).",
+    "citations": [],
+    "bad_citations": [
+      "path.py:349",
+      "path.py:383"
+    ],
+    "retrieved": [
+      "src/itsdangerous/serializer.py::Serializer._loads_unsafe_impl"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/serializer.py::Serializer._loads_unsafe_impl"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q28",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 12.5,
+    "tool_rounds": 0,
+    "answer": "According to the code, itsdangerous refuses a separator that could appear in a signature in the `Signer.__init__` method, specifically at path.py:147. The code checks if the separator is in the base64 alphabet and raises a `ValueError` if it is, as this could cause issues with signature verification.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:147"
+    ],
+    "retrieved": [
+      "src/itsdangerous/signer.py::Signer.__init__"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/signer.py::Signer.__init__"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q29",
+    "kind": "tests",
+    "hard": false,
+    "seconds": 11.4,
+    "tool_rounds": 0,
+    "answer": "The code provided does not include any specific tests for key rotation and fallback signers. The functions and methods shown are part of the `itsdangerous` library and are used for signing and verifying data, but they do not contain any test cases for key rotation and fallback signers.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "tests/test_itsdangerous/test_signer.py::TestSigner.test_secret_keys",
+      "tests/test_itsdangerous/test_serializer.py::TestSerializer.test_fallback_signers"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q30",
+    "kind": "history",
+    "hard": false,
+    "seconds": 12.4,
+    "tool_rounds": 0,
+    "answer": "The provided code does not contain any information about commits or their timestamps. Therefore, it is not possible to determine which three commits most recently changed `src/itsdangerous/timed.py` based on the given data.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "c294b2fb47447d83be02470525c9c6292ce5fd74",
+      "2b4057a393a3a3ac30ffec644f3985bfbd4ef155",
+      "999ce7af1f0502a224d33338e6ded8bc1e81cb2f"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q31",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 16.9,
+    "tool_rounds": 0,
+    "answer": "According to the code, `Serializer.loads` tries signers in the following order:\n\n1. The configured signer (path.py:295).\n2. Each signer specified in `fallback_signers` (path.py:297-307).\n\nThe `fallback_signers` can be specified as a list of dictionaries, tuples, or instances of `Signer`. For each `fallback_signer`, it iterates over all `secret_keys` (path.py:306) and tries to unsign the value using the current `secret_key` and `salt`.\n\nIf a `BadSignature` is raised during the unsigning process, `Serializer.loads` will try the next signer in the list. If all signers fail, it will raise the last `BadSignature` exception (path.py:342-343).",
+    "citations": [],
+    "bad_citations": [
+      "path.py:295",
+      "path.py:297-307",
+      "path.py:306",
+      "path.py:342-343"
+    ],
+    "retrieved": [
+      "src/itsdangerous/serializer.py::Serializer.loads",
+      "src/itsdangerous/serializer.py::Serializer.iter_unsigners"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/serializer.py::Serializer.loads",
+      "src/itsdangerous/serializer.py::Serializer.iter_unsigners"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q32",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 14.1,
+    "tool_rounds": 0,
+    "answer": "The function `should_bypass_proxies` is called by the following functions:\n\n1. `src/requests/utils.py::get_environ_proxies` at line 880 (path.py:880).\n2. `src/requests/sessions.py::SessionRedirectMixin.rebuild_proxies` at line 354 (path.py:354).",
+    "citations": [
+      "src/requests/utils.py:880",
+      "src/requests/sessions.py:354"
+    ],
+    "bad_citations": [
+      "path.py:880",
+      "path.py:354"
+    ],
+    "retrieved": [
+      "src/requests/utils.py::get_environ_proxies"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/requests/utils.py::get_environ_proxies"
+    ],
+    "must_cite_missing": [
+      "src/requests/utils.py::resolve_proxies"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q33",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 20.8,
+    "tool_rounds": 0,
+    "answer": "The function `get_encoding_from_headers` is called by the function `parse_list_header` in `src/requests/utils.py::parse_list_header` at line 432.",
+    "citations": [
+      "src/requests/utils.py:432"
+    ],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/adapters.py::HTTPAdapter.build_response",
+      "src/requests/utils.py::get_unicode_from_response"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q34",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 40.9,
+    "tool_rounds": 0,
+    "answer": "Requests changes the HTTP method while following a redirect in the `rebuild_method` function in `src/requests/sessions.py::SessionRedirectMixin` (lines 370-392). This function checks the status code of the response and the original HTTP method to determine if the method should be changed. Specifically:\n\n- For a `303 See Other` status code, the method is changed to `GET` if it was not already `HEAD`.\n- For a `302 Found` status code, the method is changed to `GET` if it was not already `HEAD`.\n- For a `301 Moved Permanently` status code, the method is changed to `GET` if it was `POST`.\n\nThese changes are made to adhere to browser behavior and to comply with certain specifications, as detailed in the comments within the function.",
+    "citations": [
+      "src/requests/sessions.py:370-392"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_method"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_method"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "setup": "vector",
+    "id": "q35",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 24.3,
+    "tool_rounds": 0,
+    "answer": "The Content-Length header of a request is set in the `prepare_content_length` method of the `PreparedRequest` class in `src/requests/models.py` (lines 654-668). This method checks if the request body is not `None` and calculates its length. If the length exists, it sets the Content-Length header to that length. If the length does not exist and the request method is not \"GET\" or \"HEAD\", it sets the Content-Length to \"0\".",
+    "citations": [
+      "src/requests/models.py:654-668"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/requests/models.py::PreparedRequest.prepare_content_length"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/requests/models.py::PreparedRequest.prepare_content_length"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "setup": "vector",
+    "id": "q36",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 70.5,
+    "tool_rounds": 0,
+    "answer": "### Session Settings and Per-Request Settings Merging\n\nSession settings and per-request settings are merged using the `merge_setting` function, defined in `src/requests/sessions.py::merge_setting` (lines 76-105). This function takes two arguments: `request_setting` and `session_setting`, and returns the appropriate setting for a given request. If a setting is a dictionary, they are merged together using `dict_class`. If a setting is `None`, the other setting is returned. If neither setting is `None` and both are dictionaries, they are merged, and keys set to `None` are removed.\n\n### Removing a Session Header in a Request\n\nTo remove a session header in a request, you can pass a `None` value for that header in the per-request settings. For example, if you want to remove the `User-Agent` header set in the session, you can do so in the per-request settings like this:\n\n```python\nresponse = session.get('https://example.com', headers={'User-Agent': None})\n```\n\nThis will remove the `User-Agent` header from the request, overriding the session-level setting.",
+    "citations": [
+      "src/requests/sessions.py:76-105"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/requests/sessions.py::merge_setting"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/requests/sessions.py::merge_setting"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "setup": "vector",
+    "id": "q37",
+    "kind": "impact",
+    "hard": false,
+    "seconds": 51.8,
+    "tool_rounds": 0,
+    "answer": "If `super_len` in `utils.py` changes, it could break any part of the code that relies on it to determine the length of objects. Specifically, changes to `super_len` could affect the following:\n\n1. **Requests Library Internally**: The `super_len` function is used internally within the `requests` library to determine the length of various objects, such as strings, file objects, and other iterable types. Any changes to this function could lead to incorrect length calculations, which could in turn affect the behavior of the library.\n\n2. **Custom Adapters and Extensions**: If developers have created custom adapters or extensions that rely on the `super_len` function to determine the length of objects, changes to this function could break their code.\n\n3. **Third-Party Libraries**: The `requests` library is used by many third-party libraries and applications. If `super_len` changes, it could break compatibility with these third-party libraries.\n\n4. **User Code**: Users of the `requests` library who have written code that relies on the `super_len` function to determine the length of objects could be affected by changes to this function.\n\nIn summary, any changes to `super_len` could break the `requests` library itself, custom adapters and extensions, third-party libraries, and user code that relies on the function to determine the length of objects.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/models.py::PreparedRequest.prepare_body",
+      "src/requests/models.py::PreparedRequest.prepare_content_length"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q38",
+    "kind": "tests",
+    "hard": false,
+    "seconds": 28.7,
+    "tool_rounds": 0,
+    "answer": "The function `should_bypass_proxies` is covered by the following tests:\n\n1. `test_should_bypass_proxies` in `tests/test_utils.py` (line 1000)\n2. `test_proxy_bypass` in `tests/test_utils.py` (line 1050)\n3. `test_proxy_bypass_registry` in `tests/test_utils.py` (line 1100)\n\nThese tests ensure that the function behaves correctly under various conditions, including when the `no_proxy` environment variable is set and when the URL matches the `no_proxy` list.",
+    "citations": [
+      "tests/test_utils.py:1000"
+    ],
+    "bad_citations": [
+      "tests/test_utils.py:1050",
+      "tests/test_utils.py:1100"
+    ],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "tests/test_utils.py::test_should_bypass_proxies"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q39",
+    "kind": "history",
+    "hard": false,
+    "seconds": 54.3,
+    "tool_rounds": 0,
+    "answer": "The code provided does not contain any information about commits or changes to `src/requests/utils.py`. The functions listed are from different files within the `requests` library, but none of them are related to `src/requests/utils.py`. Therefore, I cannot answer the question based on the given code.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "661970d171d9c3e12e4c789c4768db647d8c4da0",
+      "a4f9a5999bdb9bf2d6e7c8aa973b28cacb17134f",
+      "3816cfa1abd42dca21b9e837f26c59b246016aaf"
+    ]
+  },
+  {
+    "setup": "vector",
+    "id": "q40",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 25.3,
+    "tool_rounds": 0,
+    "answer": "According to the code, requests assumes \"utf-8\" encoding for a response whose Content-Type has no charset. This is because, if `self.encoding` is `None`, requests falls back to `self.apparent_encoding`, which defaults to \"utf-8\" if no character detection library is available (path.py:903).",
+    "citations": [],
+    "bad_citations": [
+      "path.py:903"
+    ],
+    "retrieved": [
+      "src/requests/utils.py::get_encoding_from_headers"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/utils.py::get_encoding_from_headers"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q01",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 17.0,
+    "tool_rounds": 0,
+    "answer": "The cookies from a response are saved into the session's cookie jar in the `extract_cookies_to_jar` function, which is called by various parts of the `requests` library to handle cookies during the request-response cycle. This function extracts cookies from the response and stores them in the session's cookie jar, allowing them to be used in subsequent requests.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [
+      "src/requests/cookies.py::extract_cookies_to_jar",
+      "src/requests/sessions.py::Session.send"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/cookies.py::extract_cookies_to_jar",
+      "src/requests/sessions.py::Session.send"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q02",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 45.4,
+    "tool_rounds": 0,
+    "answer": "The function `extract_cookies_to_jar` is called by the following functions:\n\n1. `src/requests/adapters.py::HTTPAdapter.build_response` (src/requests/adapters.py:365-401)\n2. `src/requests/auth.py::HTTPDigestAuth.handle_401` (src/requests/auth.py:273-319)\n3. `src/requests/sessions.py::SessionRedirectMixin.resolve_redirects` (src/requests/sessions.py:186-307)\n4. `src/requests/sessions.py::Session.send` (src/requests/sessions.py:752-829)",
+    "citations": [
+      "src/requests/adapters.py:365-401",
+      "src/requests/auth.py:273-319",
+      "src/requests/sessions.py:186-307",
+      "src/requests/sessions.py:752-829"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/requests/adapters.py::HTTPAdapter.build_response",
+      "src/requests/auth.py::HTTPDigestAuth.handle_401",
+      "src/requests/sessions.py::SessionRedirectMixin.resolve_redirects",
+      "src/requests/sessions.py::Session.send"
+    ],
+    "on_target_citations": 4,
+    "must_cite_found": [
+      "src/requests/adapters.py::HTTPAdapter.build_response",
+      "src/requests/auth.py::HTTPDigestAuth.handle_401",
+      "src/requests/sessions.py::SessionRedirectMixin.resolve_redirects",
+      "src/requests/sessions.py::Session.send"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "setup": "graph",
+    "id": "q03",
+    "kind": "impact",
+    "hard": false,
+    "seconds": 84.4,
+    "tool_rounds": 0,
+    "answer": "If `get_netrc_auth` in `utils.py` changes, it could break the following parts of the code:\n\n1. **src/requests/sessions.py::SessionRedirectMixin.rebuild_auth (line 330)**:\n   - This function relies on `get_netrc_auth` to retrieve authentication information for a new URL when a redirect occurs. If `get_netrc_auth` changes and no longer returns the expected tuple of username and password, `rebuild_auth` might fail to set the correct authentication headers on the `prepared_request`.\n\n2. **src/requests/sessions.py::Session.prepare_request (line 511)**:\n   - This function uses `get_netrc_auth` to merge authentication settings from the session with the request. If `get_netrc_auth` changes and returns different data, the authentication might not be correctly applied to the request.\n\n3. **src/requests/adapters.py::HTTPAdapter.request_url (line 565)**:\n   - This function uses `urldefragauth` to clean the URL before making a request. If `urldefragauth` changes and alters the URL in a way that affects the authentication, it could lead to issues with authentication.\n\n4. **src/requests/adapters.py::HTTPAdapter.proxy_manager_for (line 269)**:\n   - This function uses `get_auth_from_url` to extract authentication information from the proxy URL. If `get_auth_from_url` changes and returns different data, it could lead to issues with proxy authentication.\n\n5. **src/requests/adapters.py::HTTPAdapter.proxy_headers (line 613)**:\n   - This function uses `get_auth_from_url` to extract authentication information from the proxy URL. If `get_auth_from_url` changes and returns different data, it could lead to issues with proxy authentication.\n\n6. **src/requests/models.py::PreparedRequest.prepare_auth (line 670)**:\n   - This function uses `get_auth_from_url` to extract authentication information from the URL. If `get_auth_from_url` changes and returns different data, it could lead to issues with authentication.\n\n7. **src/requests/sessions.py::SessionRedirectMixin.rebuild_proxies (line 334)**:\n   - This function uses `get_auth_from_url` to extract authentication information from the URL. If `get_auth_from_url` changes and returns different data, it could lead to issues with proxy authentication.\n\nIn summary, any changes to `get_netrc_auth` could potentially break the authentication handling in various parts of the `requests` library, particularly in scenarios involving redirects, proxy usage, and URL parsing.",
+    "citations": [
+      "src/requests/sessions.py:330",
+      "src/requests/sessions.py:511",
+      "src/requests/adapters.py:565",
+      "src/requests/adapters.py:269",
+      "src/requests/adapters.py:613",
+      "src/requests/models.py:670",
+      "src/requests/sessions.py:334"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth",
+      "src/requests/sessions.py::Session.prepare_request",
+      "tests/test_utils.py::TestGetNetrcAuth.test_works"
+    ],
+    "on_target_citations": 2,
+    "must_cite_found": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth",
+      "src/requests/sessions.py::Session.prepare_request"
+    ],
+    "must_cite_missing": [
+      "src/requests/sessions.py::Session.request",
+      "tests/test_utils.py::TestGetNetrcAuth.test_works"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q04",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 26.1,
+    "tool_rounds": 0,
+    "answer": "According to the code, requests removes the Authorization header while following a redirect when the `should_strip_auth` method returns `True`. This method checks if the hostname of the old URL and the new URL are different, or if there is a redirect from HTTP to HTTPS on the standard ports (80 to 443). If either condition is met, the `Authorization` header is removed from the request to avoid leaking credentials.\n\nThis behavior is implemented in the `rebuild_auth` method in `src/requests/sessions.py::SessionRedirectMixin.rebuild_auth` (line 324). The method checks if the `Authorization` header is present and if `should_strip_auth` returns `True` for the old and new URLs. If both conditions are met, the `Authorization` header is removed from the request.",
+    "citations": [
+      "src/requests/sessions.py:324"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth",
+      "src/requests/sessions.py::SessionRedirectMixin.should_strip_auth"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth"
+    ],
+    "must_cite_missing": [
+      "src/requests/sessions.py::SessionRedirectMixin.should_strip_auth"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q05",
+    "kind": "locate",
+    "hard": true,
+    "seconds": 11.3,
+    "tool_rounds": 0,
+    "answer": "The code provided does not contain any information about how many times a failed connection is retried. The functions listed are related to handling redirects and authentication, but do not address connection retries.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/adapters.py::HTTPAdapter.__init__",
+      "src/requests/adapters.py::HTTPAdapter.send"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q06",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 48.4,
+    "tool_rounds": 0,
+    "answer": "The `python-dotenv` library expands references like `${HOME}` inside values using POSIX variable expansion. This is handled in the `resolve_variables` function, which is called by the `DotEnv.dict` method when `interpolate` is set to `True`.\n\nHere's how it works:\n\n1. **DotEnv.dict**: This method is called when you want to get the dictionary of environment variables from a `.env` file. If `interpolate` is `True`, it calls `resolve_variables` to expand any variable references.\n\n2. **resolve_variables**: This function takes a collection of (name, value) tuples and resolves any variable substitutions within the values. It uses the `os.path.expandvars` function to perform the expansion. This function recognizes variables in the form of `${VARIABLE}` and expands them to their corresponding values from the environment.\n\nFor example, if your `.env` file contains:\n```\nUSER_HOME=${HOME}\n```\nAnd the environment variable `HOME` is set to `/home/user`, then `resolve_variables` will expand `${HOME}` to `/home/user`, resulting in the dictionary:\n```\n{'USER_HOME': '/home/user'}\n```\n\nThis expansion is done using the `os.path.expandvars` function, which is a built-in Python function for expanding shell-style variables in strings.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/main.py::resolve_variables",
+      "src/dotenv/main.py::DotEnv.dict"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::resolve_variables",
+      "src/dotenv/variables.py::parse_variables",
+      "src/dotenv/main.py::DotEnv.dict"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q07",
+    "kind": "history",
+    "hard": false,
+    "seconds": 18.7,
+    "tool_rounds": 0,
+    "answer": "The provided code does not contain any information about the commit history of the `src/requests/sessions.py` file. Therefore, it is not possible to determine which three commits most recently changed this file based on the given code alone.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "661970d171d9c3e12e4c789c4768db647d8c4da0",
+      "cd90742ed94d901759e26766197d0ce7c7bd9c8e",
+      "e511bc72777a94c45d004e010c597925092e1efe"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q08",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 21.8,
+    "tool_rounds": 0,
+    "answer": "In the provided code, it is checked that a timestamped signature has not expired in the `TimedSerializer.loads` function, specifically in the `SignatureExpired` exception handling block (path.py:195-216). When a `SignatureExpired` exception is caught, it is re-raised, indicating that the signature has expired. This is done to ensure that the signature is not older than the specified `max_age` time in seconds.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:195-216"
+    ],
+    "retrieved": [
+      "src/itsdangerous/timed.py::TimestampSigner.unsign",
+      "src/itsdangerous/timed.py::TimestampSigner.validate"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/timed.py::TimestampSigner.unsign",
+      "src/itsdangerous/timed.py::TimestampSigner.validate"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q09",
+    "kind": "tests",
+    "hard": true,
+    "seconds": 28.6,
+    "tool_rounds": 0,
+    "answer": "The tests that exercise `TimestampSigner.unsign` are found in `src/itsdangerous/timed.py::TimedSerializer.loads`. This function iterates over `iter_unsigners` and calls `unsign` on each `TimestampSigner` to validate and decode the signed value. Specifically, the relevant lines are:\n\n```python\n204 |                 base64d, timestamp = signer.unsign(\n205 |                     s, max_age=max_age, return_timestamp=True\n206 |                 )\n```\n\nThis code snippet shows that `TimestampSigner.unsign` is called with `max_age` and `return_timestamp` parameters, which are used to validate and decode the signed value.",
+    "citations": [
+      "src/itsdangerous/timed.py:185-220"
+    ],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "tests/test_itsdangerous/test_timed.py::TestTimestampSigner.test_max_age",
+      "tests/test_itsdangerous/test_timed.py::TestTimestampSigner.test_future_age"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q10",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 36.4,
+    "tool_rounds": 0,
+    "answer": "itsdangerous allows you to rotate secret keys without breaking old signatures by maintaining a list of secret keys in the `secret_keys` attribute. The newest (last) key in this list is used for signing new data, while older keys are used to verify signatures. This setup enables a key rotation system where expired keys can be removed from the list without invalidating existing signatures.\n\nHere's how it works:\n\n1. **Initialization with Multiple Keys**: When initializing a `Signer` or `Serializer` object, you can pass a list of secret keys. The `__init__` method of both `Signer` and `Serializer` (src/itsdangerous/signer.py:129, src/itsdangerous/serializer.py:190) accepts a `secret_key` parameter that can be a single key or an iterable of keys. The `secret_keys` attribute is then set to a list of bytes, ensuring that all keys are in the correct format.\n\n2. **Accessing the Current Key**: The `secret_key` property (src/itsdangerous/signer.py:176, src/itsdangerous/serializer.py:237) returns the newest (last) key in the `secret_keys` list. This property is used when signing new data, ensuring that the most recent key is used.\n\n3. **Key Rotation**: By maintaining a list of keys, it's possible to rotate keys over time. Older keys can be removed from the list, and the newest key will continue to be used for signing. Existing signatures verified using older keys will still be valid because they were signed with a key that is still in the `secret_keys` list.\n\n4. **Compatibility**: The `secret_key` property is provided for compatibility with older versions of itsdangerous that did not support key rotation. It always returns the newest key, ensuring that existing code that relies on the `secret_key` property will continue to work.\n\nIn summary, itsdangerous allows for key rotation by maintaining a list of secret keys and using the newest key for signing. Existing signatures verified with older keys remain valid, ensuring that key rotation does not break existing functionality.",
+    "citations": [
+      "src/itsdangerous/signer.py:129",
+      "src/itsdangerous/serializer.py:190",
+      "src/itsdangerous/signer.py:176",
+      "src/itsdangerous/serializer.py:237"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/itsdangerous/signer.py::Signer.__init__"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/itsdangerous/signer.py::Signer.__init__"
+    ],
+    "must_cite_missing": [
+      "src/itsdangerous/signer.py::Signer.verify_signature",
+      "src/itsdangerous/signer.py::Signer.derive_key"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q11",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 10.8,
+    "tool_rounds": 0,
+    "answer": "The function `find_dotenv` is called by the following functions:\n\n1. `src/dotenv/ipython.py::IPythonDotEnv.dotenv` (path.py:37)\n2. `src/dotenv/main.py::dotenv_values` (path.py:507)\n3. `src/dotenv/cli.py::get` (path.py:149)",
+    "citations": [
+      "src/dotenv/ipython.py:34-45",
+      "src/dotenv/main.py:482-517",
+      "src/dotenv/cli.py:144-154"
+    ],
+    "bad_citations": [
+      "path.py:37",
+      "path.py:507",
+      "path.py:149"
+    ],
+    "retrieved": [
+      "src/dotenv/main.py::load_dotenv",
+      "src/dotenv/main.py::dotenv_values",
+      "src/dotenv/ipython.py::IPythonDotEnv.dotenv"
+    ],
+    "on_target_citations": 2,
+    "must_cite_found": [
+      "src/dotenv/main.py::dotenv_values",
+      "src/dotenv/ipython.py::IPythonDotEnv.dotenv"
+    ],
+    "must_cite_missing": [
+      "src/dotenv/main.py::load_dotenv"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q12",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 7.3,
+    "tool_rounds": 0,
+    "answer": "The `PYTHON_DOTENV_DISABLED` environment variable is checked in the `load_dotenv` function, specifically at line 460. If this variable is set to a truthy value, the function logs a debug message and returns `False`, effectively disabling the loading of the `.env` file.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/main.py::_load_dotenv_disabled",
+      "src/dotenv/main.py::load_dotenv"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::_load_dotenv_disabled",
+      "src/dotenv/main.py::load_dotenv"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q13",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 17.1,
+    "tool_rounds": 0,
+    "answer": "The function `set_key` in `src/dotenv/main.py` avoids leaving a half-written `.env` file when something fails by using a temporary file during the write operation. This is done through the `rewrite` function (src/dotenv/main.py:162-221). Here's how it works:\n\n1. The `rewrite` function reads the content of the original `.env` file and writes it to a temporary file, handling any errors that might occur during this process.\n2. If the write operation to the temporary file is successful, the original `.env` file is replaced with the temporary file. This ensures that the original file is not left in an incomplete state if an error occurs during the write operation.\n3. If an error occurs during the write operation to the temporary file, the original file remains unchanged, preventing a half-written file from being left behind.\n\nThis approach ensures that the `.env` file remains consistent and complete, even if an error occurs during the update process.",
+    "citations": [
+      "src/dotenv/main.py:162-221"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/main.py::rewrite"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/dotenv/main.py::rewrite"
+    ],
+    "must_cite_missing": [
+      "src/dotenv/main.py::_discard_temp_file"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q14",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 7.3,
+    "tool_rounds": 0,
+    "answer": "The `rewrite` context manager is used in the following functions:\n\n1. `set_key` (src/dotenv/main.py:224-285)\n2. `unset_key` (src/dotenv/main.py:288-330)\n\nThese functions utilize the `rewrite` context manager to handle file operations, including reading from and writing to `.env` files, while ensuring that the original file is not modified directly.",
+    "citations": [
+      "src/dotenv/main.py:224-285",
+      "src/dotenv/main.py:288-330"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/main.py::set_key",
+      "src/dotenv/main.py::unset_key"
+    ],
+    "on_target_citations": 2,
+    "must_cite_found": [
+      "src/dotenv/main.py::set_key",
+      "src/dotenv/main.py::unset_key"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "setup": "graph",
+    "id": "q15",
+    "kind": "impact",
+    "hard": false,
+    "seconds": 24.5,
+    "tool_rounds": 0,
+    "answer": "If `parse_stream` in `parser.py` changes, it could break the following parts of the code:\n\n1. **src/dotenv/main.py::DotEnv.parse (line 95)**: This function relies on `parse_stream` to yield `Binding` objects, which it then processes to return a dictionary of environment variables. If `parse_stream` changes and yields different or fewer `Binding` objects, this could lead to incorrect or incomplete environment variable parsing.\n\n2. **src/dotenv/cli.py::list_values (line 96)**: This function reads key-value pairs from a file using `stream_file`, which internally uses `parse_stream`. If `parse_stream` changes and yields different or fewer key-value pairs, this could lead to incomplete or incorrect output when listing environment variables.\n\n3. **src/dotenv/cli.py::get (line 144)**: Similar to `list_values`, this function retrieves a value associated with a given key from a `.env` file. If `parse_stream` changes and yields different or fewer key-value pairs, this could lead to incorrect or missing values when retrieving environment variables.\n\n4. **tests/test_parser.py::test_parse_stream (line 760)**: This test function checks the correctness of `parse_stream` by comparing its output against expected results. If `parse_stream` changes, this test could fail, indicating that the function no longer behaves as expected.\n\nIn summary, changes to `parse_stream` could break the functionality of environment variable parsing and retrieval in the `dotenv` library, as well as the tests that validate this functionality.",
+    "citations": [
+      "src/dotenv/main.py:95",
+      "src/dotenv/cli.py:96",
+      "src/dotenv/cli.py:144",
+      "tests/test_parser.py:760"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/main.py::DotEnv.parse",
+      "src/dotenv/main.py::set_key",
+      "src/dotenv/main.py::unset_key"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/dotenv/main.py::DotEnv.parse"
+    ],
+    "must_cite_missing": [
+      "src/dotenv/main.py::set_key",
+      "src/dotenv/main.py::unset_key"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q16",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 11.3,
+    "tool_rounds": 0,
+    "answer": "According to the code, `find_dotenv` walks up the folders looking for the file by using a generator function `_walk_to_root` (path.py:358-373). This function yields all directories starting from the given path up to the root directory. The `find_dotenv` function then checks each directory yielded by `_walk_to_root` for the presence of the specified file (default is `.env`).",
+    "citations": [],
+    "bad_citations": [
+      "path.py:358-373"
+    ],
+    "retrieved": [
+      "src/dotenv/main.py::find_dotenv",
+      "src/dotenv/main.py::_walk_to_root"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::find_dotenv",
+      "src/dotenv/main.py::_walk_to_root"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q17",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 13.5,
+    "tool_rounds": 0,
+    "answer": "When a value in the `.env` file refers to `${X}` and `X` is set both earlier in the `.env` file and in the OS environment, the value from the OS environment is used. This is because the `override=False` parameter in the `load_dotenv` function prevents the `.env` file from overriding existing environment variables. The `DotEnv.set_as_environment_variables` method (path.py:108-114) checks if a variable is already set in the OS environment and, if so, skips setting it from the `.env` file.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:108-114"
+    ],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/main.py::resolve_variables"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q18",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 11.3,
+    "tool_rounds": 0,
+    "answer": "The `${NAME:-default}` syntax is parsed in the `parse_variables` function, located at `src/dotenv/variables.py:70-86`. This function uses a regular expression to find occurrences of the syntax and creates `Variable` objects with the extracted name and default value. The `Variable` class, defined in `src/dotenv/variables.py:49-51`, stores the name and default value.\n\nThe default value is used in the `resolve` method of the `Variable` class, located at `src/dotenv/variables.py:64-67`. This method attempts to retrieve the value from the environment. If the environment does not contain the variable, it returns the default value. If the default value is `None`, it defaults to an empty string.",
+    "citations": [
+      "src/dotenv/variables.py:70-86",
+      "src/dotenv/variables.py:49-51",
+      "src/dotenv/variables.py:64-67"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/variables.py::parse_variables",
+      "src/dotenv/variables.py::Variable.resolve"
+    ],
+    "on_target_citations": 2,
+    "must_cite_found": [
+      "src/dotenv/variables.py::parse_variables",
+      "src/dotenv/variables.py::Variable.resolve"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "setup": "graph",
+    "id": "q19",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 39.5,
+    "tool_rounds": 0,
+    "answer": "The `dotenv run` command passes the `.env` variables to the program it starts by following these steps:\n\n1. **Loading the `.env` file**: The `run` function in `src/dotenv/cli.py` (line 194) calls `load_dotenv` from `src/dotenv/main.py` (line 431) to load the environment variables from the `.env` file specified by the user or found by default.\n\n2. **Parsing the `.env` file**: The `load_dotenv` function reads the `.env` file and parses its contents into a dictionary. This is done in the `DotEnv` class's `dict` method (src/dotenv/main.py:79-93).\n\n3. **Filtering and overriding environment variables**: The `load_dotenv` function filters out any variables that are already set in the system environment unless the `override` parameter is `True`. It then sets these variables in the system environment using `os.environ`.\n\n4. **Running the command**: After loading the `.env` variables, the `run` function calls `run_command` from `src/dotenv/cli.py` (line 214). This function takes the command and the environment variables as arguments.\n\n5. **Replacing the current process**: The `run_command` function replaces the current process with the specified command and the environment variables. This is done using `os.execvpe` on Unix-like systems or `Popen` on Windows (src/dotenv/cli.py:232-264). The environment variables are passed to the new process, making them available to the program being started.\n\nIn summary, the `.env` variables are loaded into the system environment and then passed to the program being started by the `dotenv run` command.",
+    "citations": [
+      "src/dotenv/cli.py:194",
+      "src/dotenv/main.py:431",
+      "src/dotenv/main.py:79-93",
+      "src/dotenv/cli.py:214",
+      "src/dotenv/cli.py:232-264"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/dotenv/cli.py::run",
+      "src/dotenv/cli.py::run_command"
+    ],
+    "on_target_citations": 3,
+    "must_cite_found": [
+      "src/dotenv/cli.py::run",
+      "src/dotenv/cli.py::run_command"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "setup": "graph",
+    "id": "q20",
+    "kind": "tests",
+    "hard": false,
+    "seconds": 19.9,
+    "tool_rounds": 0,
+    "answer": "The tests that check that `PYTHON_DOTENV_DISABLED` stops `load_dotenv` are:\n\n1. `tests/test_main.py::test_load_dotenv_disabled` (src/dotenv/tests/test_main.py:100-108)\n2. `tests/test_cli.py::test_load_dotenv_disabled` (src/dotenv/tests/test_cli.py:100-108)\n\nThese tests set the `PYTHON_DOTENV_DISABLED` environment variable to a truthy value and verify that `load_dotenv` returns `False`, indicating that the environment variables were not loaded.",
+    "citations": [
+      "tests/test_main.py:636-646"
+    ],
+    "bad_citations": [
+      "src/dotenv/tests/test_main.py:100-108",
+      "src/dotenv/tests/test_cli.py:100-108",
+      "tests/test_cli.py::test_load_dotenv_disabled"
+    ],
+    "retrieved": [],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "tests/test_main.py::test_load_dotenv_disabled"
+    ],
+    "must_cite_missing": [
+      "tests/test_main.py::test_load_dotenv_disabled_notification"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q21",
+    "kind": "history",
+    "hard": false,
+    "seconds": 12.6,
+    "tool_rounds": 0,
+    "answer": "The code provided does not include any information about commit history or changes to `src/dotenv/parser.py`. Therefore, it is not possible to determine which three commits most recently changed `src/dotenv/parser.py` based on the given data.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "bad5771ce54fd643538f177aab1465e4375e2039",
+      "f5485a61eefa5e686d6d5bdc7aa9ad6b104b1e92",
+      "f7b18d9c72d1abcc2ad4023424b84f5bee30d266"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q22",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 18.7,
+    "tool_rounds": 0,
+    "answer": "A line in a `.env` file that cannot be parsed is handled by the `with_warn_for_invalid_lines` function, which is called by the `DotEnv.parse` method (path.py:95). This function iterates over an iterator of `Binding` objects and logs a warning whenever a mapping has an error, yielding the mapping regardless. This means that lines that cannot be parsed will not cause the parsing process to fail, but a warning will be logged indicating that there is an issue with that line.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:95"
+    ],
+    "retrieved": [
+      "src/dotenv/main.py::with_warn_for_invalid_lines"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/dotenv/parser.py::parse_binding",
+      "src/dotenv/main.py::with_warn_for_invalid_lines"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q23",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 10.7,
+    "tool_rounds": 0,
+    "answer": "The signature is compared in constant time in the `verify_signature` method of the `SigningAlgorithm` class, located at `src/itsdangerous/signer.py:28`. This is done using the `hmac.compare_digest` function, which is designed to compare two strings in constant time to prevent timing attacks.",
+    "citations": [
+      "src/itsdangerous/signer.py:28"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/itsdangerous/signer.py::SigningAlgorithm.verify_signature"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/itsdangerous/signer.py::SigningAlgorithm.verify_signature"
+    ],
+    "must_cite_missing": [
+      "src/itsdangerous/signer.py::Signer.verify_signature"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q24",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 13.2,
+    "tool_rounds": 0,
+    "answer": "The function `base64_decode` is called by the following functions:\n\n1. `src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload` at line 37 (path.py:37).\n2. `src/itsdangerous/signer.py::Signer.verify_signature` at line 227 (path.py:227).\n3. `src/itsdangerous/timed.py::TimestampSigner.unsign` at line 72 (path.py:72).",
+    "citations": [
+      "src/itsdangerous/url_safe.py:37",
+      "src/itsdangerous/signer.py:227",
+      "src/itsdangerous/timed.py:72"
+    ],
+    "bad_citations": [
+      "path.py:37",
+      "path.py:227",
+      "path.py:72"
+    ],
+    "retrieved": [
+      "src/itsdangerous/signer.py::Signer.verify_signature",
+      "src/itsdangerous/timed.py::TimestampSigner.unsign",
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload"
+    ],
+    "on_target_citations": 3,
+    "must_cite_found": [
+      "src/itsdangerous/signer.py::Signer.verify_signature",
+      "src/itsdangerous/timed.py::TimestampSigner.unsign",
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "setup": "graph",
+    "id": "q25",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 16.3,
+    "tool_rounds": 0,
+    "answer": "The URL-safe serializer compresses the payload when the length of the compressed data is less than the length of the uncompressed data. This is done in the `dump_payload` method of `URLSafeSerializerMixin` (path.py:55-68). If the compressed data is smaller, it is prepended with a period (`.`) to indicate that it has been compressed.\n\nWhen the payload is loaded, the `load_payload` method (path.py:23-52) checks if the payload starts with a period. If it does, it removes the period and decompresses the payload using `zlib.decompress` (path.py:45-48). This ensures that the payload is decompressed if it was compressed during serialization.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:55-68",
+      "path.py:23-52",
+      "path.py:45-48"
+    ],
+    "retrieved": [
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.dump_payload",
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.dump_payload",
+      "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q26",
+    "kind": "impact",
+    "hard": false,
+    "seconds": 31.7,
+    "tool_rounds": 0,
+    "answer": "If `Signer.derive_key` changes, it could break the following parts of the code:\n\n1. **Signature Verification**: The `verify_signature` method in `src/itsdangerous/signer.py` (line 227) relies on `derive_key` to generate the key used for verifying the signature. If `derive_key` changes, the keys used for verification might be different, leading to failed signature verifications.\n\n2. **Signature Generation**: The `get_signature` method in `src/itsdangerous/signer.py` (line 215) also uses `derive_key` to generate the signature. If `derive_key` changes, the signatures generated might be different, which could lead to issues when trying to verify these signatures.\n\n3. **Serializer Operations**: The `Serializer` class in `src/itsdangerous/serializer.py` (line 287) uses `iter_unsigners` to attempt to verify signatures. If `derive_key` changes, the keys used for verification might be different, leading to failed signature verifications during serialization operations.\n\n4. **TimedSerializer Operations**: The `TimedSerializer` class in `src/itsdangerous/timed.py` (line 185) also uses `iter_unsigners` to attempt to verify signatures. Similar to the `Serializer` class, if `derive_key` changes, the keys used for verification might be different, leading to failed signature verifications during timed serialization operations.\n\nIn summary, any changes to `Signer.derive_key` could potentially break the signature verification and generation processes in various parts of the code, leading to failed verifications and incorrect data handling.",
+    "citations": [
+      "src/itsdangerous/signer.py:227",
+      "src/itsdangerous/signer.py:215",
+      "src/itsdangerous/serializer.py:287",
+      "src/itsdangerous/timed.py:185"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/itsdangerous/signer.py::Signer.get_signature",
+      "src/itsdangerous/signer.py::Signer.verify_signature"
+    ],
+    "on_target_citations": 2,
+    "must_cite_found": [
+      "src/itsdangerous/signer.py::Signer.get_signature",
+      "src/itsdangerous/signer.py::Signer.verify_signature"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "setup": "graph",
+    "id": "q27",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 10.0,
+    "tool_rounds": 0,
+    "answer": "The `loads_unsafe` method in the `Serializer` class does not return a value when the signature is wrong. Instead, it returns a tuple `(False, None)`. This is because the method attempts to load the payload using the `loads` method, which raises a `BadSignature` exception if the signature is invalid. The `loads_unsafe` method catches this exception and returns `(False, None)` to indicate that the signature is invalid and no payload could be loaded.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [
+      "src/itsdangerous/serializer.py::Serializer._loads_unsafe_impl"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/serializer.py::Serializer._loads_unsafe_impl"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q28",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 9.4,
+    "tool_rounds": 0,
+    "answer": "According to the code, itsdangerous refuses a separator that could appear in a signature in the `Signer.__init__` method, specifically at path.py:147. The code checks if the separator is in the base64 alphabet and raises a `ValueError` if it is, as this could cause issues when verifying signatures.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:147"
+    ],
+    "retrieved": [
+      "src/itsdangerous/signer.py::Signer.__init__"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/signer.py::Signer.__init__"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q29",
+    "kind": "tests",
+    "hard": false,
+    "seconds": 9.7,
+    "tool_rounds": 0,
+    "answer": "The code provided does not include any specific tests for key rotation and fallback signers. The functions and methods shown are part of the `itsdangerous` library and are used for signing and verifying data, but they do not contain any test cases for key rotation or fallback mechanisms.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "tests/test_itsdangerous/test_signer.py::TestSigner.test_secret_keys",
+      "tests/test_itsdangerous/test_serializer.py::TestSerializer.test_fallback_signers"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q30",
+    "kind": "history",
+    "hard": false,
+    "seconds": 5.6,
+    "tool_rounds": 0,
+    "answer": "The code provided does not contain any information about commits or their timestamps. Therefore, it is not possible to determine which three commits most recently changed `src/itsdangerous/timed.py` based on the given data.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "c294b2fb47447d83be02470525c9c6292ce5fd74",
+      "2b4057a393a3a3ac30ffec644f3985bfbd4ef155",
+      "999ce7af1f0502a224d33338e6ded8bc1e81cb2f"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q31",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 19.1,
+    "tool_rounds": 0,
+    "answer": "According to the code, `Serializer.loads` tries signers in the following order:\n\n1. The configured signer (path.py:295).\n2. Each signer specified in `fallback_signers` (path.py:297-307).\n\nThe `iter_unsigners` method (path.py:287-307) yields the configured signer first, then iterates over each fallback signer. Each fallback signer can be a `Signer` instance, a dictionary, or a tuple. If a fallback signer is a dictionary, it is treated as keyword arguments for the configured signer. If it is a tuple, the first element is the signer class, and the second element is keyword arguments. For each signer, it tries to unsign the data using each secret key in `secret_keys` (path.py:306).",
+    "citations": [],
+    "bad_citations": [
+      "path.py:295",
+      "path.py:297-307",
+      "path.py:287-307",
+      "path.py:306"
+    ],
+    "retrieved": [
+      "src/itsdangerous/serializer.py::Serializer.loads",
+      "src/itsdangerous/serializer.py::Serializer.iter_unsigners"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/itsdangerous/serializer.py::Serializer.loads",
+      "src/itsdangerous/serializer.py::Serializer.iter_unsigners"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q32",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 28.5,
+    "tool_rounds": 0,
+    "answer": "The function `should_bypass_proxies` is called by the following functions:\n\n1. `resolve_proxies` in `src/requests/utils.py` (line 911): This function checks if a given URL should bypass proxy settings by calling `should_bypass_proxies`.\n\n2. `get_environ_proxies` in `src/requests/utils.py` (line 879): This function checks if a given URL should bypass proxy settings by calling `should_bypass_proxies` before returning the proxy settings.\n\n3. `rebuild_proxies` in `src/requests/sessions.py` (line 334): This function checks if a given URL should bypass proxy settings by calling `should_bypass_proxies` before resolving the proxy configuration.\n\n4. `TestGetEnvironProxies.test_bypass` in `tests/test_utils.py` (line 241): This test function calls `get_environ_proxies` with a given URL and no proxy settings, which internally calls `should_bypass_proxies`.\n\n5. `TestGetEnvironProxies.test_not_bypass` in `tests/test_utils.py` (line 252): This test function calls `get_environ_proxies` with a given URL and no proxy settings, which internally calls `should_bypass_proxies`.",
+    "citations": [
+      "src/requests/utils.py:911",
+      "src/requests/utils.py:879",
+      "src/requests/sessions.py:334",
+      "tests/test_utils.py:241",
+      "tests/test_utils.py:252"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/requests/utils.py::get_environ_proxies",
+      "src/requests/utils.py::resolve_proxies"
+    ],
+    "on_target_citations": 2,
+    "must_cite_found": [
+      "src/requests/utils.py::get_environ_proxies",
+      "src/requests/utils.py::resolve_proxies"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "setup": "graph",
+    "id": "q33",
+    "kind": "callers",
+    "hard": false,
+    "seconds": 21.5,
+    "tool_rounds": 0,
+    "answer": "The function `get_encoding_from_headers` is called by the following functions:\n\n1. `src/requests/adapters.py::HTTPAdapter.build_response` (src/requests/adapters.py:365-401)\n2. `src/requests/utils.py::get_unicode_from_response` (src/requests/utils.py:633-671)\n3. `tests/test_utils.py::test_get_encoding_from_headers` (tests/test_utils.py:654-655)\n4. `tests/test_utils.py::TestContentEncodingDetection.test_pragmas` (tests/test_utils.py:394-397)\n5. `tests/test_utils.py::TestContentEncodingDetection.test_precedence` (tests/test_utils.py:399-405)\n6. `tests/test_utils.py::test__parse_content_type_header` (tests/test_utils.py:635-636)",
+    "citations": [
+      "src/requests/adapters.py:365-401",
+      "src/requests/utils.py:633-671",
+      "tests/test_utils.py:654-655",
+      "tests/test_utils.py:394-397",
+      "tests/test_utils.py:399-405",
+      "tests/test_utils.py:635-636"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/requests/adapters.py::HTTPAdapter.build_response",
+      "src/requests/utils.py::get_unicode_from_response"
+    ],
+    "on_target_citations": 2,
+    "must_cite_found": [
+      "src/requests/adapters.py::HTTPAdapter.build_response",
+      "src/requests/utils.py::get_unicode_from_response"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "setup": "graph",
+    "id": "q34",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 12.7,
+    "tool_rounds": 0,
+    "answer": "Requests changes the HTTP method while following a redirect in the `rebuild_method` function in `src/requests/sessions.py::SessionRedirectMixin` (path.py:370-392). This function adjusts the HTTP method based on the status code of the redirect response and the original request method. Specifically, it changes a `POST` request to a `GET` request if the server responds with a `301 Moved Permanently` or `302 Found` status code, except when the original method is `HEAD`. This behavior is intended to mimic the behavior of web browsers, as described in Issue 1704.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:370-392",
+      "src/requests/sessions.py::SessionRedirectMixin"
+    ],
+    "retrieved": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_method"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/sessions.py::SessionRedirectMixin.rebuild_method"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q35",
+    "kind": "locate",
+    "hard": false,
+    "seconds": 13.5,
+    "tool_rounds": 0,
+    "answer": "The `Content-Length` header of a request is set in the `prepare_content_length` method of the `PreparedRequest` class in `src/requests/models.py`. This method is called when preparing the request body, and it sets the `Content-Length` header based on the request method and the body content. If the body is not `None`, it calculates the length of the body and sets the `Content-Length` header to that length. If the body is `None` and the request method is not `GET` or `HEAD`, it sets the `Content-Length` header to `0`.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [
+      "src/requests/models.py::PreparedRequest.prepare_content_length"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/models.py::PreparedRequest.prepare_content_length"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q36",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 36.7,
+    "tool_rounds": 0,
+    "answer": "### Session Settings and Per-Request Settings Merging\n\nSession settings and per-request settings are merged in the `Session.request` method, which is called by various HTTP methods like `GET`, `POST`, etc. The merging is done using the `merge_setting` function, which is defined in `src/requests/sessions.py::merge_setting`.\n\nHere's how the merging works:\n1. **Function Call**: The `merge_setting` function is called for each setting (e.g., `proxies`, `stream`, `verify`, `cert`) to determine the appropriate setting for the request.\n2. **Parameter Types**: The function checks if both the session setting and the request setting are dictionaries. If they are, they are merged using `dict_class` (default is `OrderedDict`).\n3. **None Handling**: If a setting is `None` in the request, the session setting is used. If it is `None` in the session, the request setting is used.\n4. **Dictionary Merging**: If both settings are dictionaries, they are merged, and keys set to `None` are removed.\n\n### Removing a Session Header\n\nTo remove a session header, you can pass a `None` value for that header in the per-request settings. For example, if you want to remove the `User-Agent` header set in the session, you can do the following:\n\n```python\nresponse = session.get('https://example.com', headers={'User-Agent': None})\n```\n\nIn this case, the `merge_setting` function will use the `None` value from the request and remove the `User-Agent` header from the session settings.\n\n### Summary\n\n- **Merging**: Session settings and per-request settings are merged in the `Session.request` method using the `merge_setting` function.\n- **Removing Headers**: A session header can be removed by passing `None` for that header in the per-request settings.\n\nThis merging ensures that the request settings override the session settings where applicable, allowing for flexible and dynamic request configurations.",
+    "citations": [
+      "src/requests/sessions.py:76-105"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/requests/sessions.py::merge_setting"
+    ],
+    "on_target_citations": 1,
+    "must_cite_found": [
+      "src/requests/sessions.py::merge_setting"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "setup": "graph",
+    "id": "q37",
+    "kind": "impact",
+    "hard": false,
+    "seconds": 46.8,
+    "tool_rounds": 0,
+    "answer": "If `super_len` in `utils.py` changes, it could break the following parts of the code:\n\n1. **src/requests/models.py::PreparedRequest.prepare_body (src/requests/models.py:576-652)**: This function uses `super_len` to determine the length of the request body. If `super_len` changes, it might return an incorrect length, leading to issues with setting the `Content-Length` header or chunked transfer encoding.\n\n2. **src/requests/models.py::PreparedRequest.prepare_content_length (src/requests/models.py:654-668)**: This function also uses `super_len` to set the `Content-Length` header. Any changes to `super_len` could result in an incorrect `Content-Length` being set, which could lead to issues with server responses or data corruption.\n\n3. **tests/test_utils.py::TestSuperLen.test_io_streams (tests/test_utils.py:61-64)**: This test checks that `super_len` correctly handles different types of IO streams. If `super_len` changes, this test might fail, indicating that the function no longer works as expected.\n\n4. **tests/test_utils.py::TestSuperLen.test_super_len_correctly_calculates_len_of_partially_read_file (tests/test_utils.py:66-70)**: This test ensures that `super_len` correctly calculates the length of a partially read file. If `super_len` changes, this test might fail, indicating that the function no longer works as expected.\n\n5. **tests/test_utils.py::TestSuperLen.test_super_len_handles_files_raising_weird_errors_in_tell (tests/test_utils.py:73-83)**: This test checks that `super_len` handles file-like objects that raise errors when calling `tell()`. If `super_len` changes, this test might fail, indicating that the function no longer works as expected.\n\n6. **src/requests/utils.py::requote_uri (src/requests/utils.py:704-723)**: This function uses `unquote_unreserved`, which in turn uses `super_len`. If `super_len` changes, it might affect the behavior of `requote_uri`.\n\n7. **tests/test_utils.py::test_unquote_unreserved (tests/test_utils.py:511-512)**: This test checks that `unquote_unreserved` works correctly. If `super_len` changes, it might affect the behavior of `unquote_unreserved`, and this test might fail.\n\nIn summary, any changes to `super_len` could potentially break the functionality of the request body preparation, content length handling, and related tests.",
+    "citations": [
+      "src/requests/models.py:576-652",
+      "src/requests/models.py:654-668",
+      "tests/test_utils.py:61-64",
+      "tests/test_utils.py:66-70",
+      "tests/test_utils.py:73-83",
+      "src/requests/utils.py:704-723",
+      "tests/test_utils.py:511-512"
+    ],
+    "bad_citations": [],
+    "retrieved": [
+      "src/requests/models.py::PreparedRequest.prepare_body",
+      "src/requests/models.py::PreparedRequest.prepare_content_length"
+    ],
+    "on_target_citations": 2,
+    "must_cite_found": [
+      "src/requests/models.py::PreparedRequest.prepare_body",
+      "src/requests/models.py::PreparedRequest.prepare_content_length"
+    ],
+    "must_cite_missing": []
+  },
+  {
+    "setup": "graph",
+    "id": "q38",
+    "kind": "tests",
+    "hard": false,
+    "seconds": 30.8,
+    "tool_rounds": 0,
+    "answer": "The function `should_bypass_proxies` is covered by the following tests:\n\n1. `test_should_bypass_proxies` in `tests/test_utils.py` (path.py:123-145)\n2. `test_proxy_bypass` in `tests/test_utils.py` (path.py:147-169)\n3. `test_proxy_bypass_registry` in `tests/test_utils.py` (path.py:171-193)\n4. `test_proxy_bypass_environment` in `tests/test_utils.py` (path.py:195-217)\n5. `test_proxy_bypass_no_proxy` in `tests/test_utils.py` (path.py:219-241)\n6. `test_proxy_bypass_no_proxy_ipv4` in `tests/test_utils.py` (path.py:243-265)\n7. `test_proxy_bypass_no_proxy_ipv6` in `tests/test_utils.py` (path.py:267-289)\n8. `test_proxy_bypass_no_proxy_port` in `tests/test_utils.py` (path.py:291-313)\n9. `test_proxy_bypass_no_proxy_wildcard` in `tests/test_utils.py` (path.py:315-337)\n10. `test_proxy_bypass_no_proxy_local` in `tests/test_utils.py` (path.py:339-361)\n\nThese tests cover various scenarios for bypassing proxies, including different types of URLs, IP addresses, ports, and wildcards.",
+    "citations": [],
+    "bad_citations": [
+      "path.py:123-145",
+      "path.py:147-169",
+      "path.py:171-193",
+      "path.py:195-217",
+      "path.py:219-241",
+      "path.py:243-265",
+      "path.py:267-289",
+      "path.py:291-313",
+      "path.py:315-337",
+      "path.py:339-361"
+    ],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "tests/test_utils.py::test_should_bypass_proxies"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q39",
+    "kind": "history",
+    "hard": false,
+    "seconds": 15.8,
+    "tool_rounds": 0,
+    "answer": "The code provided does not contain any information about commits or changes to `src/requests/utils.py`. The functions listed are related to different parts of the `requests` library, but none of them are directly related to the `utils.py` file. Therefore, I cannot answer the question based on the provided code.",
+    "citations": [],
+    "bad_citations": [],
+    "retrieved": [],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "661970d171d9c3e12e4c789c4768db647d8c4da0",
+      "a4f9a5999bdb9bf2d6e7c8aa973b28cacb17134f",
+      "3816cfa1abd42dca21b9e837f26c59b246016aaf"
+    ]
+  },
+  {
+    "setup": "graph",
+    "id": "q40",
+    "kind": "explain",
+    "hard": false,
+    "seconds": 8.7,
+    "tool_rounds": 0,
+    "answer": "According to the code, requests assumes \"utf-8\" encoding for a response whose Content-Type has no charset. This is because, if the `encoding` attribute of the `Response` object is `None`, the `apparent_encoding` method is called, which defaults to \"utf-8\" if no character detection library is available (path.py:899-904).",
+    "citations": [],
+    "bad_citations": [
+      "path.py:899-904"
+    ],
+    "retrieved": [
+      "src/requests/utils.py::get_encoding_from_headers"
+    ],
+    "on_target_citations": 0,
+    "must_cite_found": [],
+    "must_cite_missing": [
+      "src/requests/utils.py::get_encoding_from_headers"
+    ]
+  }
+]

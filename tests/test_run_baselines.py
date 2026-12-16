@@ -74,3 +74,16 @@ def test_answer_question_asks_the_model_once_with_the_code(tmp_path):
     assert result["answer"] == "send calls save (pkg/a.py:1)."
     assert result["citations"] == ["pkg/a.py:1"]
     assert result["bad_citations"] == []
+
+
+def test_rescore_applies_the_current_citation_rules_to_a_stored_answer(tmp_path):
+    from eval.run_baselines import rescore_row
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "a.py").write_text("def save():\n    return 1\n")
+    row = {"id": "q99", "answer": "It is pkg/a.py::save.", "citations": [],
+           "bad_citations": [], "on_target_citations": 0,
+           "must_cite_found": [], "must_cite_missing": ["pkg/a.py::save", "pkg/b.py::send"]}
+    new = rescore_row(row, Q, tmp_path, FUNCTIONS)
+    assert new["citations"] == ["pkg/a.py:1-2"]
+    assert new["must_cite_found"] == ["pkg/a.py::save"]
+    assert new["on_target_citations"] == 1

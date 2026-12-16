@@ -35,7 +35,10 @@ class FakeModel:
 
     async def ainvoke(self, messages, with_tools=False):
         self.calls.append((with_tools, list(messages)))
-        return self.replies.pop(0)
+        # the last reply repeats: a model that ignores the "check with a tool" note
+        if len(self.replies) > 1:
+            return self.replies.pop(0)
+        return self.replies[0].model_copy(update={"id": None})  # a new message each time
 
 
 class _WithTools:
@@ -370,3 +373,71 @@ def test_tool_call_written_as_text_is_run(root, text):
 def test_other_json_text_is_an_answer_not_a_tool_call(root, text):
     from src.agent.graph import tool_calls_in_text
     assert tool_calls_in_text(text, ["get_callers"]) == []
+
+
+# --- fixes after the Phase 6 failures (docs/evaluation.md) ---------------------------
+
+FENCED = f"```json\n{TEXT_CALL}\n```"
+
+
+@pytest.mark.parametrize("text", [
+    f"We can use get_callers to find who calls it.\n\n{FENCED}",  # failure 3, q29
+    f"Let me look it up:\n{FENCED}\n\nThis function saves cookies.",  # q05: text after
+])
+def test_fenced_tool_call_inside_prose_is_run_when_nothing_is_cited(text):
+    from src.agent.graph import tool_calls_in_text
+    calls = tool_calls_in_text(text, ["get_callers"])
+    assert [c["name"] for c in calls] == ["get_callers"]
+    assert calls[0]["args"] == {"function_id": "pkg/cookies.py::save_cookies"}
+
+
+def test_fenced_tool_call_in_an_answer_with_citations_is_not_run():
+    from src.agent.graph import tool_calls_in_text
+    text = f"send calls save_cookies (pkg/cookies.py:2). Example call:\n{FENCED}"
+    assert tool_calls_in_text(text, ["get_callers"]) == []
+
+
+@pytest.fixture
+def code_root(tmp_path):
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "mod.py").write_text(
+        "def top():\n    return 1\n\n\nclass Box:\n    def open(self):\n        return 2\n")
+    return tmp_path
+
+
+def test_a_function_id_without_lines_counts_as_its_lines(code_root):
+    good, bad = check_citations("It is done in pkg/mod.py::Box.open and pkg/mod.py::top.",
+                                code_root)
+    assert good == ["pkg/mod.py:6-7", "pkg/mod.py:1-2"]
+    assert bad == []
+
+
+def test_an_unknown_function_id_is_a_bad_citation(code_root):
+    good, bad = check_citations("See pkg/mod.py::Box.close.", code_root)
+    assert good == [] and bad == ["pkg/mod.py::Box.close"]
+
+
+def test_a_function_id_with_lines_is_counted_once(code_root):
+    good, _ = check_citations("See pkg/mod.py::Box.open:6-7 and pkg/mod.py::top (line 1).",
+                              code_root)
+    assert good == ["pkg/mod.py:6-7", "pkg/mod.py:1"]
+
+
+def test_an_answer_without_any_tool_is_asked_to_check_once(root):
+    model = FakeModel(
+        "code",
+        "save_cookies is in pkg/cookies.py:2.",  # answers straight from the search
+        asks("get_callers", function_id="pkg/cookies.py::save_cookies"),
+        "send calls save_cookies (pkg/cookies.py:2).",
+    )
+    state = run(model, root)
+    assert state["steps"] == 1
+    notes = [m.content for m in state["messages"] if isinstance(m, HumanMessage)]
+    assert any("check" in n.lower() and "tool" in n.lower() for n in notes)
+
+
+def test_the_model_may_still_answer_without_a_tool_after_the_nudge(root):
+    model = FakeModel("code", "It is pkg/cookies.py:2.", "Still pkg/cookies.py:2.")
+    state = run(model, root)
+    assert state["steps"] == 0
+    assert state["answer"] == "Still pkg/cookies.py:2."

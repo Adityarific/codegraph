@@ -1,6 +1,8 @@
 """Run the three retrieval baselines on every benchmark question.
 
 Usage: python -m eval.run_baselines [keyword|vector|graph ...]   (needs Neo4j, Qdrant, Ollama)
+       python -m eval.run_baselines --rescore RESULTS.json   (score stored answers again
+       with the current citation rules; needs Neo4j only)
 
 Each baseline is ordinary retrieval-augmented generation: search once, show the model
 the code that was found, ask for one answer with citations. No tools, no second look.
@@ -77,6 +79,30 @@ async def answer_question(model, q: Question, hits: list[Hit], root: Path) -> di
     return {"answer": answer, "citations": good, "bad_citations": bad}
 
 
+def rescore_row(row: dict, q: Question, root: Path,
+                functions: dict[str, tuple[str, int, int]]) -> dict:
+    """A stored answer scored again with the current citation rules."""
+    good, bad = check_citations(row["answer"], root)
+    found, missing = score(q, row["answer"], good, functions)
+    return {**row, "citations": good, "bad_citations": bad,
+            "on_target_citations": on_target(good, functions),
+            "must_cite_found": found, "must_cite_missing": missing}
+
+
+def rescore_file(path: Path) -> None:
+    from src.config import load_settings
+    from src.ingestion.clone import clone_path
+    from src.mcp_servers.codegraph.queries import connect
+
+    questions = {q.id: q for q in load_questions()}
+    rows = json.loads(path.read_text())
+    with connect(load_settings()) as driver:
+        rows = [rescore_row(r, questions[r["id"]], clone_path(questions[r["id"]].repo),
+                            function_lines(driver, questions[r["id"]])) for r in rows]
+    path.write_text(json.dumps(rows, indent=2) + "\n")
+    print(f"rescored {len(rows)} answers in {path}")
+
+
 def searchers(driver, client, embed_query) -> dict:
     from src.mcp_servers.codegraph.retrieve import (
         hybrid_search,
@@ -134,6 +160,9 @@ async def run_all(setups: list[str]) -> list[dict]:
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["--rescore"]:
+        rescore_file(Path(sys.argv[2]))
+        return
     setups = sys.argv[1:] or list(SETUPS)
     unknown = [s for s in setups if s not in SETUPS]
     if unknown:

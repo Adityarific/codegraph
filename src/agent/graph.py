@@ -23,6 +23,7 @@ call is pinned to the question's repository.
 Usage: python -m src.agent.graph --repo psf/requests "Who calls extract_cookies_to_jar?"
 """
 
+import ast
 import json
 import re
 from collections.abc import Callable
@@ -83,6 +84,11 @@ STEP_LIMIT_NOTE = (
     "Step limit reached: no more tool calls. Answer now from the results above, "
     "citing file:line."
 )
+LOOK_FIRST_NOTE = (
+    "Before you answer, check with a tool: the search results often miss a function the "
+    "answer needs. Use find_symbol, get_callers or impact_analysis on the functions "
+    "involved, then answer and cite file:line."
+)
 CITE_AGAIN_NOTE = (
     "Your answer has no citation that could be checked. Rewrite it and cite file:line "
     "(for example src/pkg/module.py:42), or the commit hash or run id, from the tool results."
@@ -101,6 +107,8 @@ CITATION_WORDS = re.compile(
     r"(?:\s*-\s*(\d+))?",
     re.IGNORECASE,
 )
+# path.py::Name alone (no line after it)
+FUNCTION_ID = re.compile(r"(?<![\w./-])([\w./-]+\.py)::([A-Za-z_][\w.]*\w)(?!\w|\.\w|:\d)")
 # Clear GitHub questions are routed by this rule; the model sorts the rest.
 GITHUB_WORDS = re.compile(
     r"\b(ci|workflows?|github actions|pull requests?|prs?|pipelines?)\b", re.IGNORECASE
@@ -116,6 +124,7 @@ class State(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]
     steps: int  # tool rounds used
     retried: bool  # sent back once for missing citations
+    nudged: bool  # asked once to check with a tool before answering
     done: bool
     answer: str
     citations: list[str]  # "path.py:line" or "path.py:start-end", checked
@@ -124,13 +133,26 @@ class State(TypedDict, total=False):
 
 
 TEXT_CALL_WRAPPER = re.compile(r"^(```(json)?|<tool_call>)\s*|\s*(```|</tool_call>)$")
+FENCED_BLOCK = re.compile(r"```(?:json)?[ \t]*\n(.*?)```|<tool_call>(.*?)</tool_call>", re.DOTALL)
 
 
 def tool_calls_in_text(text: str, tool_names: list[str]) -> list[dict]:
     """Tool calls some models write as JSON text ({"name": ..., "arguments": {...}} or a
     list of them, maybe in a ``` fence or <tool_call> tags) instead of real tool calls.
-    Only a whole reply that is exactly that, for tools that exist, counts."""
-    body = TEXT_CALL_WRAPPER.sub("", text.strip())
+
+    Counts: a whole reply that is exactly that; or, in a reply that cites nothing (so it
+    is not an answer), the last fenced block that is. Only for tools that exist."""
+    calls = _calls_from(TEXT_CALL_WRAPPER.sub("", text.strip()), tool_names)
+    if calls or CITATION.search(text) or CITATION_WORDS.search(text):
+        return calls
+    for fenced, tagged in reversed(FENCED_BLOCK.findall(text)):
+        calls = _calls_from((fenced or tagged).strip(), tool_names)
+        if calls:
+            return calls
+    return []
+
+
+def _calls_from(body: str, tool_names: list[str]) -> list[dict]:
     try:
         found = json.loads(body)
     except ValueError:
@@ -166,11 +188,34 @@ def _line_count(root: Path, path: str) -> int:
     return len(file.read_text(encoding="utf-8", errors="replace").splitlines())
 
 
+def function_lines(root: Path, path: str, name: str) -> tuple[int, int] | None:
+    """(start, end) of function `name` ("f", "Class.method") in root/path, if it exists."""
+    if not _line_count(Path(root), path):
+        return None
+    try:
+        tree = ast.parse((Path(root) / path).read_text(encoding="utf-8"))
+    except SyntaxError:
+        return None
+    found = {}
+
+    def walk(node, prefix):
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                qualified = prefix + child.name
+                if not isinstance(child, ast.ClassDef):
+                    found[qualified] = (child.lineno, child.end_lineno)
+                walk(child, qualified + ".")
+
+    walk(tree, "")
+    return found.get(name)
+
+
 def check_citations(answer: str, root: Path) -> tuple[list[str], list[str]]:
     """Split the citations in an answer into (exist, do not exist), as "path.py:line".
 
     Accepted forms: path.py:12, path.py:12-14, path.py::Name:12-14,
-    path.py::Name (line 12), path.py, line 12.
+    path.py::Name (line 12), path.py, line 12, and a function id alone,
+    path.py::Name, which counts as the function's lines.
     """
     good, bad = [], []
     matches = [*CITATION.finditer(answer), *CITATION_WORDS.finditer(answer)]
@@ -180,6 +225,15 @@ def check_citations(answer: str, root: Path) -> tuple[list[str], list[str]]:
         cited = f"{path}:{start}" + (f"-{end}" if match.group(3) else "")
         ok = 1 <= start <= end <= _line_count(Path(root), path)
         target = good if ok else bad
+        if cited not in target:
+            target.append(cited)
+    covered = [(m.start(), m.end()) for m in matches]
+    for match in FUNCTION_ID.finditer(answer):
+        if any(a <= match.start() < b for a, b in covered):
+            continue  # already cited with lines
+        lines = function_lines(Path(root), match.group(1), match.group(2))
+        cited = f"{match.group(1)}:{lines[0]}-{lines[1]}" if lines else match.group(0)
+        target = good if lines else bad
         if cited not in target:
             target.append(cited)
     return good, bad
@@ -259,6 +313,9 @@ def build_agent(model, tools: list, repo_root: Callable[[str], Path]) -> Compile
         results = [await call_tool(state["repo"], call) for call in calls]
         return {"messages": results, "steps": state.get("steps", 0) + 1}
 
+    def look_first(state: State) -> State:
+        return {"messages": [HumanMessage(LOOK_FIRST_NOTE)], "nudged": True}
+
     def check_answer(state: State) -> State:
         answer = text_of(state["messages"][-1].content).strip()
         good, bad = check_citations(answer, repo_root(state["repo"]))
@@ -288,13 +345,17 @@ def build_agent(model, tools: list, repo_root: Callable[[str], Path]) -> Compile
 
     def after_investigate(state: State) -> str:
         last = state["messages"][-1]
-        wants_tools = isinstance(last, AIMessage) and last.tool_calls
-        return "run_tools" if wants_tools else "check_answer"
+        if isinstance(last, AIMessage) and last.tool_calls:
+            return "run_tools"
+        if not state.get("steps") and not state.get("nudged"):
+            return "look_first"  # it answered from the first search alone: ask once
+        return "check_answer"
 
     graph = StateGraph(State)
     for name, node in [("route", route), ("retrieve", retrieve),
                        ("start_github", start_github), ("investigate", investigate),
-                       ("run_tools", run_tools), ("check_answer", check_answer),
+                       ("run_tools", run_tools), ("look_first", look_first),
+                       ("check_answer", check_answer),
                        ("not_connected", not_connected), ("out_of_scope", out_of_scope)]:
         graph.add_node(name, node)
     graph.add_edge(START, "route")
@@ -302,7 +363,9 @@ def build_agent(model, tools: list, repo_root: Callable[[str], Path]) -> Compile
                                 ["retrieve", "start_github", "not_connected", "out_of_scope"])
     graph.add_edge("retrieve", "investigate")
     graph.add_edge("start_github", "investigate")
-    graph.add_conditional_edges("investigate", after_investigate, ["run_tools", "check_answer"])
+    graph.add_conditional_edges("investigate", after_investigate,
+                                ["run_tools", "look_first", "check_answer"])
+    graph.add_edge("look_first", "investigate")
     graph.add_edge("run_tools", "investigate")
     graph.add_conditional_edges("check_answer", lambda s: END if s.get("done") else "investigate",
                                 [END, "investigate"])
