@@ -66,4 +66,4 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 - 2026-12-16: model changed from `gemma4:e2b` to `qwen2.5-coder:7b`: gemma4 could not write a working fix; `qwen3-vl:8b` always thinks first (empty answers at 1024 tokens, over 10 minutes on an M2). The 991 existing summaries were made with gemma4 and are kept.
 
 ## Current status
-Phase: 5 (Approval flow and sandbox). Phases 2, 3 and 4 done.
+Phase: 6 (Evaluation). Phases 2, 3, 4 and 5 done.

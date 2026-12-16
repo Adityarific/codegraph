@@ -45,7 +45,7 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 - [x] Sandbox MCP server: Docker container, no network, time/memory/CPU limits, one fixed test command (`src/mcp_servers/sandbox/`)
 - [x] Retry loop with a maximum number of attempts; every retry goes back through approval (MAX_ATTEMPTS = 3)
 - [x] Audit log: who approved what, which tool ran, what it returned (`src/audit.py`, `data/audit.jsonl`; the approve step is logged when the approval card is built)
-- [ ] One full run: question, proposed diff, approval, passing tests, draft pull request
+- [x] One full run: question, proposed diff, approval, passing tests, draft pull request (2026-12-16: python-dotenv issue 776, https://github.com/Adityarific/python-dotenv/pull/1)
 
 ## Phase 6: Evaluation
 

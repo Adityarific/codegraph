@@ -347,3 +347,19 @@
 
 **Blockers**
 - The fixer needs a stronger local model, or an easier first task. Disk is 97% full (about 6 GB free), which limits a bigger model.
+
+## 2026-12-16 (later): first full run -- Phase 5 complete
+
+**Done**
+- Model switched to `qwen2.5-coder:7b` (gemma4:e2b could not fix the bug; qwen3-vl:8b always thinks first and was unusable on the M2)
+- Fixer edit format: the model rewrites one whole shown function in a ```python block; the code re-indents and swaps it in
+- Full run in the UI on python-dotenv issue 776: proposal (attempt 2 of 3; the first answer did not fit the format and went back to the model), approved by aditya, sandbox 291 passed, draft PR https://github.com/Adityarific/python-dotenv/pull/1
+- Checked on GitHub: draft, branch codegraph/ensure-values-containing-line-breaks-are-5ae71c, one file +1 -1, main unchanged at 4fbc6ff. The audit log has approved, run_tests, create_branch, edit_file and open_pull_request, each with who approved
+- The fix was also checked against a reproduction: no injected variable in any quote_mode
+- 389 unit tests pass
+
+**Next (Phase 6)**
+- Evaluation as in docs/PLAN.md; rerun the question benchmark on qwen2.5-coder:7b (the three earlier runs used gemma4:e2b)
+
+**Blockers**
+- None. Note: Ollama sometimes loses macOS's Metal compiler service ("failed to create library"); restarting Ollama fixes it.
