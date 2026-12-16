@@ -293,7 +293,8 @@ def results_screen() -> None:
             for s in results["setups"]]
     st.dataframe(rows, hide_index=True)
     st.bar_chart({NAMES.get(s["setup"], s["setup"]): (s["must_cite_recall"] or 0) * 100
-                  for s in results["setups"]}, y_label="Must-cite recall (%)")
+                  for s in results["setups"]}, y_label="Must-cite recall (%)",
+                 horizontal=True, sort=False)  # keep the setups in their order
     st.subheader("Must-cite recall by kind of question")
     st.dataframe([{"Kind": kind, **{NAMES.get(s, s): pct(v) for s, v in by_setup.items()}}
                   for kind, by_setup in results["by_kind"].items()], hide_index=True)

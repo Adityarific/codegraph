@@ -363,3 +363,20 @@
 
 **Blockers**
 - None. Note: Ollama sometimes loses macOS's Metal compiler service ("failed to create library"); restarting Ollama fixes it.
+
+## 2026-12-17: Phase 6 complete; UI improved
+
+**Done**
+- Benchmark grown to 40 hand-checked questions (q11-q40), every cited id and line checked against Neo4j and the files
+- Agent fix: qwen2.5-coder:7b writes tool calls as JSON text, so the agent made no tool calls (eval/results/agent-2026-12-16-qwen-notools.log); a reply that is exactly such JSON, for tools that exist, now becomes a real tool call
+- Baseline runner (eval/run_baselines.py) and report (eval/report.py); all four setups run on the same 40 questions
+- Results (docs/evaluation.md): fully correct keyword 0/40, vector 4/40, vector+graph 9/40, agent 20/40; must-cite recall 4%, 14%, 33%, 66%. With a tool round the agent was fully correct on 15 of 17 questions, without one on 5 of 23. Five failures explained
+- UI (all six agreed improvements): citations open the real code with a GitHub link, code graph picture, example questions, fix step tracker and test output, Repositories, Safety (audit log) and Results pages; five read-only backend endpoints. Checked live except a new fix run
+- 445 tests pass
+
+**Next (Phase 7)**
+- Security hardening and the live deployment, as in docs/PLAN.md
+- Optional improvements from the failures: accept a JSON tool call at the end of a reply, turn bare function ids into line citations, nudge the agent to use a tool on explain and locate questions
+
+**Blockers**
+- None

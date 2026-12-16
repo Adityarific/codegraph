@@ -49,10 +49,10 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 
 ## Phase 6: Evaluation
 
-- [ ] Grow the benchmark to 30-50 questions with hand-checked answers
-- [ ] Run the four setups (keyword, vector, vector plus graph, full agent) on the same questions
-- [ ] Record correctness, citation accuracy, tool calls, time per answer
-- [ ] Results table and charts; explain at least five failures
+- [x] Grow the benchmark to 30-50 questions with hand-checked answers (40)
+- [x] Run the four setups (keyword, vector, vector plus graph, full agent) on the same questions
+- [x] Record correctness, citation accuracy, tool calls, time per answer
+- [x] Results table and charts; explain at least five failures (docs/evaluation.md)
 
 ## Phase 7: Security and deployment
 
