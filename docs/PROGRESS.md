@@ -326,3 +326,24 @@
 
 **Blockers**
 - A GitHub repository the user owns for the draft pull requests (Phase 5 write tools)
+
+## 2026-12-16: Phase 5 built; the live run is blocked on the model
+
+**Done**
+- Write token and fork set up (Adityarific/python-dotenv, write access to the fork only); APPROVAL_SECRET generated into .env
+- `src/approval.py`: approval records signed with HMAC-SHA256, 15-minute expiry, covering one repo, one `codegraph/` branch, the hash of each file and the PR title; each step usable once
+- `src/mcp_servers/github/write_server.py`: create_branch, edit_file, open_pull_request refuse without a matching record; only TARGET_REPO, never main, drafts only (43 refusal tests)
+- `src/audit.py`: masked JSON-lines audit log of approvals, rejections and every write and sandbox call
+- `src/mcp_servers/sandbox/`: Docker image and run_tests tool; no network, read-only, 512 MB, 1 CPU, 256 processes, no capabilities, non-root, 180 s, one fixed command. python-dotenv's own suite passes in it (291 passed, 2.9 s)
+- `src/agent/fixer.py`: gather, propose (line-range edit), interrupt with approval card, sandbox tests, retry (3 attempts, each needs a new approval), draft PR; `/fix` endpoints and a Fix mode in the UI
+- 391 unit tests pass
+
+**Live run on issue 776** (set_key with quote_mode="never" writes values with line breaks unquoted; reproduced at the pinned commit)
+- Ollama's Metal compiler service had stopped; fixed by restarting Ollama
+- gemma4:e2b cannot fix it: it copies backslash-heavy code wrongly, loops in JSON mode, and edits the escaping block instead of the `quote = ...` rule. Its best proposal broke the file (sandbox: 7 errors). The gate held: nothing was written.
+
+**Next**
+- Decide the fixer model (see blocker), then the full run: proposal, your approval in the UI, passing tests, draft PR
+
+**Blockers**
+- The fixer needs a stronger local model, or an easier first task. Disk is 97% full (about 6 GB free), which limits a bigger model.
