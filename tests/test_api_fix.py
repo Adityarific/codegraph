@@ -1,6 +1,5 @@
 """The fix endpoints, with the real fixer graph and fake model and tools."""
 
-import json
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,13 +11,13 @@ from src.audit import AuditLog
 
 PATH = "src/dotenv/main.py"
 ORIGINAL = "def triple(x):\n    return x * 2\n"
-EDIT = {"path": PATH, "start_line": 2, "end_line": 2, "new": "    return x * 3",
-        "reason": "it doubled", "title": "Fix triple"}
+ANSWER = ("FILE: src/dotenv/main.py\nFUNCTION: triple\nTITLE: Fix triple\n"
+          "REASON: it doubled\n```python\ndef triple(x):\n    return x * 3\n```\n")
 
 
 class Model:
     async def ainvoke(self, messages):
-        return AIMessage(json.dumps(EDIT))
+        return AIMessage(ANSWER)
 
 
 @pytest.fixture
@@ -30,7 +29,8 @@ def setup(tmp_path):
     async def tools(name, args):
         calls.append(name)
         if name == "semantic_search":
-            return [{"path": PATH, "start_line": 1, "end_line": 2, "via": "vector"}]
+            return [{"path": PATH, "name": "triple", "start_line": 1, "end_line": 2,
+                     "via": "vector"}]
         if name == "run_tests":
             return {"passed": True, "summary": "9 passed", "output_tail": ""}
         if name == "open_pull_request":

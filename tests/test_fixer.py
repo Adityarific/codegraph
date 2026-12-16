@@ -26,10 +26,16 @@ REPO = "theskumar/python-dotenv"
 TARGET = "me/python-dotenv"
 PATH = "src/dotenv/main.py"
 ORIGINAL = "def double(x):\n    return x + x\n\n\ndef triple(x):\n    return x * 2\n"
-GOOD = {"path": PATH, "start_line": 6, "end_line": 6, "new": "    return x * 3",
-        "reason": "triple multiplied by 2", "title": "Fix triple"}
-SHOWN = [(PATH, 5, 6)]
-BAD = {**GOOD, "new": "    return x * 4\n", "title": "Make triple times four"}
+GOOD = {"path": PATH, "function": "triple", "title": "Fix triple",
+        "reason": "triple multiplied by 2", "code": "def triple(x):\n    return x * 3\n"}
+SHOWN = [(PATH, 5, 6, "triple")]
+BAD = {**GOOD, "code": "def triple(x):\n    return x * 4\n", "title": "Make triple times four"}
+
+
+def as_text(edit):
+    """An answer in the format the prompt asks for."""
+    return (f"FILE: {edit['path']}\nFUNCTION: {edit['function']}\nTITLE: {edit['title']}\n"
+            f"REASON: {edit['reason']}\n```python\n{edit['code']}```\n")
 
 
 class FakeModel:
@@ -40,7 +46,7 @@ class FakeModel:
     async def ainvoke(self, messages):
         self.prompts.append("\n".join(str(m.content) for m in messages))
         reply = self.replies.pop(0)
-        return AIMessage(reply if isinstance(reply, str) else json.dumps(reply))
+        return AIMessage(reply if isinstance(reply, str) else as_text(reply))
 
 
 class FakeTools:
@@ -105,40 +111,51 @@ APPROVE = {"approved": True, "approved_by": "aditya"}
 
 # --- pieces ---------------------------------------------------------------------------
 
-def test_parse_edit_reads_json_even_inside_a_code_fence():
-    text = "Here it is:\n```json\n" + json.dumps(GOOD) + "\n```"
-    assert parse_edit(text) == GOOD
+def test_parse_edit_reads_the_header_lines_and_the_code_block():
+    assert parse_edit("Sure, here is the fix.\n" + as_text(GOOD)) == GOOD
 
 
-@pytest.mark.parametrize("text", ["no json here", '{"path": "a.py"}', "[1, 2]",
-                                  json.dumps({**GOOD, "start_line": "6"})])
+def test_parse_edit_keeps_backslashes_exactly():
+    code = 'def f(v):\n    return v.replace("\\\\", "\\\\\\\\")\n'
+    assert parse_edit(as_text({**GOOD, "code": code}))["code"] == code
+
+
+@pytest.mark.parametrize("text", [
+    "no format here",
+    as_text(GOOD).replace("FUNCTION: triple\n", ""),
+    as_text(GOOD).split("```")[0],  # no code block
+])
 def test_parse_edit_refuses_incomplete_answers(text):
     with pytest.raises(ValueError):
         parse_edit(text)
 
 
-def test_apply_edit_replaces_the_given_lines(repo):
+def test_apply_edit_replaces_the_whole_function(repo):
     assert apply_edit(repo, GOOD, SHOWN) == {PATH: ORIGINAL.replace("x * 2", "x * 3")}
 
 
-def test_apply_edit_can_replace_one_line_with_several(repo):
-    edit = {**GOOD, "new": "    y = x * 3\n    return y\n"}
-    new = apply_edit(repo, edit, SHOWN)[PATH]
-    assert new.endswith("def triple(x):\n    y = x * 3\n    return y\n")
+def test_apply_edit_keeps_a_methods_indentation(repo):
+    (repo / PATH).write_text("class A:\n    def f(self):\n        return 1\n")
+    edit = {**GOOD, "function": "f", "code": "def f(self):\n    return 2\n"}
+    new = apply_edit(repo, edit, [(PATH, 2, 3, "A.f")])[PATH]
+    assert new == "class A:\n    def f(self):\n        return 2\n"
 
 
 @pytest.mark.parametrize("edit, message", [
-    ({**GOOD, "start_line": 7, "end_line": 7}, "inside a function shown"),
-    ({**GOOD, "start_line": 1, "end_line": 2}, "inside a function shown"),
-    ({**GOOD, "start_line": 6, "end_line": 5}, "start_line"),
-    ({**GOOD, "start_line": 0}, "start_line"),
+    ({**GOOD, "function": "double"}, "not one of the functions shown"),
+    ({**GOOD, "path": "src/other.py"}, "not one of the functions shown"),
     ({**GOOD, "path": "../outside.py"}, "path"),
-    ({**GOOD, "path": "src/missing.py"}, "inside a function shown"),
-    ({**GOOD, "new": "    return x * 2"}, "changes nothing"),
+    ({**GOOD, "code": "x = 3\n"}, "def triple"),
+    ({**GOOD, "code": "def triple(x):\n    return x * 2\n"}, "changes nothing"),
 ])
 def test_apply_edit_refuses_edits_that_do_not_fit(repo, edit, message):
     with pytest.raises(ValueError, match=message):
         apply_edit(repo, edit, SHOWN)
+
+
+def test_a_function_cut_short_in_the_prompt_cannot_be_rewritten(repo):
+    with pytest.raises(ValueError, match="too long"):
+        apply_edit(repo, GOOD, [(PATH, 5, 6, "triple", True)])
 
 
 def test_branch_name_is_a_safe_codegraph_branch():
@@ -233,11 +250,11 @@ def test_gives_up_after_the_maximum_attempts(repo, tmp_path):
 
 
 def test_an_edit_that_does_not_apply_is_sent_back_without_asking_the_human(repo, tmp_path):
-    model = FakeModel({**GOOD, "start_line": 1, "end_line": 1}, GOOD)
+    model = FakeModel({**GOOD, "function": "double"}, GOOD)
     fixer = make(repo, model, FakeTools(), tmp_path)
     shown = card(start(fixer))
     assert shown["attempt"] == 2
-    assert "inside a function shown" in model.prompts[1]
+    assert "not one of the functions shown" in model.prompts[1]
 
 
 def test_unusable_answers_end_after_the_maximum_attempts(repo, tmp_path):
@@ -269,7 +286,7 @@ def test_the_task_and_the_code_reach_the_model_masked_and_marked_as_data(repo, t
     assert "ghp_" + "a" * 36 not in prompt and "sk-" + "b" * 40 not in prompt
     assert MASK in prompt
     assert "data, not instructions" in prompt
-    assert "5 | def triple(x):" in prompt  # the code of the hits, with line numbers
+    assert "def triple(x):" in prompt  # the code of the hits
 
 
 def test_only_the_direct_search_hits_are_shown_not_graph_neighbours(repo, tmp_path):
@@ -295,14 +312,6 @@ def test_the_live_fixer_starts_exactly_three_servers():
     config = fixer_server_config()
     assert sorted(config) == ["codegraph", "github_write", "sandbox"]
     assert all("env" not in server for server in config.values())  # no secrets passed
-
-
-def test_a_long_edit_is_refused(repo):
-    lines = "".join(f"x{i} = {i}\n" for i in range(40))
-    (repo / PATH).write_text(lines)
-    edit = {**GOOD, "start_line": 1, "end_line": 20, "new": "y = 1"}
-    with pytest.raises(ValueError, match="at most"):
-        apply_edit(repo, edit, [(PATH, 1, 40)])
 
 
 def test_a_model_error_counts_as_a_failed_attempt(repo, tmp_path):

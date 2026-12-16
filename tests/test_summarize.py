@@ -52,7 +52,7 @@ def repo(tmp_path):
     return root
 
 
-def run(root, model, cache, model_name="gemma4:e2b"):
+def run(root, model, cache, model_name="qwen2.5-coder:7b"):
     return summarize_repo(root, parse_repo(root), model, model_name, cache)
 
 
@@ -90,7 +90,7 @@ def test_only_changed_file_is_summarized_again(repo, tmp_path):
 
 def test_new_model_name_summarizes_again(repo, tmp_path):
     cache = SummaryCache(tmp_path / "cache.json")
-    run(repo, FakeModel(), cache, model_name="gemma4:e2b")
+    run(repo, FakeModel(), cache, model_name="qwen2.5-coder:7b")
     _, asked = run(repo, FakeModel(), cache, model_name="another-model")
     assert asked == 3
 
@@ -155,13 +155,13 @@ def test_real_local_model_writes_a_summary():
 
     settings = load_settings({"NEO4J_URI": "x", "NEO4J_USER": "x", "NEO4J_PASSWORD": "x",
                               "QDRANT_URL": "x"})
-    llm = ChatOllama(model="gemma4:e2b", base_url=settings.ollama_url, reasoning=False,
+    llm = ChatOllama(model="qwen2.5-coder:7b", base_url=settings.ollama_url, reasoning=False,
                      temperature=0)
     prompt = build_prompt("calc.py", "add", "def add(a, b):\n    return a + b")
     try:
         answer = clean_summary(llm.invoke(prompt).content)
     except Exception:
-        pytest.skip("Ollama is not running or gemma4:e2b is not pulled")
+        pytest.skip("Ollama is not running or qwen2.5-coder:7b is not pulled")
     assert answer
     assert "\n" not in answer
     assert any(word in answer.lower() for word in ("sum", "add"))

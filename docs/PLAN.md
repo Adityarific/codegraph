@@ -341,7 +341,7 @@ Write each chapter as soon as its phase is done, so this phase is assembly and p
 - [x] Report template, page limit, referencing style: **no template**
 - [x] Literature review expectations: **not needed** (out of scope, see below)
 - [x] Live deployment or recorded demo: **live deployment required**
-- [x] Paid language-model APIs: **not used; a local model runs everything**: `gemma4:e2b` through Ollama for summaries and the agent, `nomic-embed-text` (768 dimensions) for embeddings
+- [x] Paid language-model APIs: **not used; a local model runs everything**: `qwen2.5-coder:7b` through Ollama for summaries, the agent and the fixer (was `gemma4:e2b` until 2026-12-16), `nomic-embed-text` (768 dimensions) for embeddings
 - [x] Open-source repositories as test material: **allowed** (python-dotenv, itsdangerous, requests chosen)
 
 ### Scope decision (2026-12-14)

@@ -57,12 +57,13 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 ## Decisions (2026-12-14)
 - Individual project, no deadline, no report template.
 - Scope: the working system end to end (Phases 3 to 7 of docs/PLAN.md). No literature review, report, slides or demo video.
-- Language model: local only, through Ollama at http://localhost:11434. `gemma4:e2b` for summaries and the agent, `nomic-embed-text` (768 dimensions) for embeddings. No paid API.
+- Language model: local only, through Ollama at http://localhost:11434. `qwen2.5-coder:7b` for summaries, the agent and the fixer, `nomic-embed-text` (768 dimensions) for embeddings. No paid API.
 - Repositories: any open-source repo is allowed; the benchmark uses eval/repos.toml.
 - A live deployment is required (Phase 7).
 - 2026-12-14: tracing uses LangSmith (cloud). Its key lives in .env only, and every trace is masked for secrets before it is sent.
 - 2026-12-14: approved packages fastapi, uvicorn, streamlit (backend and chat screen).
 - 2026-12-14: no `file_history` tool on the CodeGraph server; history questions wait for the GitHub read tools.
+- 2026-12-16: model changed from `gemma4:e2b` to `qwen2.5-coder:7b`: gemma4 could not write a working fix; `qwen3-vl:8b` always thinks first (empty answers at 1024 tokens, over 10 minutes on an M2). The 991 existing summaries were made with gemma4 and are kept.
 
 ## Current status
 Phase: 5 (Approval flow and sandbox). Phases 2, 3 and 4 done.

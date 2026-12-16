@@ -17,7 +17,7 @@ approves the diff.
 
 ## Setup
 
-Needs Python 3.11+, Docker, and Ollama with `gemma4:e2b` and `nomic-embed-text` pulled.
+Needs Python 3.11+, Docker, and Ollama with `qwen2.5-coder:7b` and `nomic-embed-text` pulled.
 
 ```bash
 python3.11 -m venv .venv

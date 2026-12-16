@@ -334,8 +334,8 @@ def test_chat_model_uses_the_bigger_context_window(fake_env):
     from src.agent.graph import chat_model
     from src.config import load_settings
 
-    fake_env.update({"LLM_MODEL": "gemma4:e2b", "LLM_CONTEXT": "16384"})
+    fake_env.update({"LLM_MODEL": "qwen2.5-coder:7b", "LLM_CONTEXT": "16384"})
     model = chat_model(load_settings(fake_env))
-    assert model.model == "gemma4:e2b"
+    assert model.model == "qwen2.5-coder:7b"
     assert model.num_ctx == 16384  # Ollama's default of 4096 cut off the question
     assert model.temperature == 0
