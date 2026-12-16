@@ -1,0 +1,7 @@
+# Test tools for the target repository (python-dotenv), installed into the sandbox image.
+# setuptools and wheel let the repository itself be installed offline.
+pytest==9.0.3
+click==8.3.1
+ipython==9.8.0
+setuptools==80.9.0
+wheel==0.45.1

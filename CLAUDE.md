@@ -32,6 +32,8 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 - Backend (127.0.0.1:8000): `python -m src.api.app`
 - Chat screen (after the backend): `streamlit run ui/app.py`
 - Spot-check sheet: `python -m eval.spot_check`
+- Sandbox image (once): `docker build -t codegraph-sandbox:1 src/mcp_servers/sandbox`
+- Sandbox MCP server (stdio, needs Docker): `python -m src.mcp_servers.sandbox.server`
 - Integration tests (need Docker): `pytest -m integration`
 - Benchmark: `python -m eval.run`
 
