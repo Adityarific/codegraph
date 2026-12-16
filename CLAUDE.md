@@ -30,6 +30,8 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 - Ask the agent: `python -m src.agent.graph --repo psf/requests "question"`
 - Propose a fix (terminal approval; needs Docker image and write token): `python -m src.agent.fixer "describe the bug"`
 - Agent on the benchmark: `python -m eval.run_agent`
+- Baselines on the benchmark (keyword, vector, graph): `python -m eval.run_baselines`
+- Results table and chart: `python -m eval.report <baselines.json> <agent.json>`
 - Backend (127.0.0.1:8000): `python -m src.api.app`
 - Chat screen (after the backend): `streamlit run ui/app.py`
 - Spot-check sheet: `python -m eval.spot_check`
