@@ -24,6 +24,11 @@ def fake_backend(monkeypatch):
         return {**ANSWER, "repo": repo, "question": question}
 
     monkeypatch.setattr(client, "ask", fake_ask)
+    monkeypatch.setattr(client, "get_code", lambda url, repo, path, start, end: {
+        "lines": [[6, "def g():"], [7, "    f()"]], "url": "https://github.com/x/blob/abc/b.py#L7"})
+    monkeypatch.setattr(client, "get_graph", lambda url, repo, cites: {
+        "nodes": [{"id": "b.py::g", "role": "cited"}, {"id": "a.py::f", "role": "linked"}],
+        "edges": [{"from": "b.py::g", "to": "a.py::f", "kind": "calls"}]})
     return asked
 
 
@@ -148,3 +153,84 @@ def test_fix_screen_says_when_the_fixer_is_not_set_up(fake_backend, monkeypatch)
     monkeypatch.setattr(client, "fix_info", missing)
     app = open_fix(start())
     assert "not set up" in app.warning[0].value
+
+
+# --- verifiable answers, examples, pages ---------------------------------------------
+
+def test_answer_shows_the_cited_code_and_a_github_link(fake_backend):
+    app = start()
+    app.chat_input[0].set_value("Who calls f?").run()
+    assert any("b.py:7" in e.label for e in app.expander)
+    assert any("▶   7 |     f()" in c.value for c in app.code)
+    assert any("github.com" in m.value for m in app.markdown)
+    assert any(m.label == "Checked citations" and m.value == "1" for m in app.metric)
+
+
+def test_answer_shows_the_code_graph(fake_backend):
+    app = start()
+    app.chat_input[0].set_value("Who calls f?").run()
+    assert any("Code graph" in e.label for e in app.expander)
+
+
+def test_example_question_is_asked_on_click(fake_backend):
+    app = start()
+    app.button(key="example-0").click().run()
+    assert fake_backend == [("psf/requests", "Which functions call extract_cookies_to_jar?")]
+
+
+def test_fix_shows_the_steps(fake_fixer):
+    app = propose(open_fix(start()))
+    text = " ".join(m.value for m in app.markdown)
+    assert "✅" in text and "⏳" in text and "Your approval" in text
+
+
+def test_fix_result_shows_the_sandbox_output(fake_fixer, monkeypatch):
+    monkeypatch.setattr(client, "reply_fix", lambda *a: {**OPENED, "test_output": "9 passed"})
+    app = propose(open_fix(start()))
+    app.text_input(key="approver").input("aditya").run()
+    app.button(key="approve").click().run()
+    assert any("Sandbox test output" in e.label for e in app.expander)
+
+
+def go(app, page):
+    app.sidebar.radio[0].set_value(page).run()
+    return app
+
+
+def test_repositories_page_shows_services_and_counts(fake_backend, monkeypatch):
+    monkeypatch.setattr(client, "status", lambda url: {
+        "services": {"neo4j": True, "qdrant": True, "ollama": False, "model": "m"},
+        "repos": [{"repo": "psf/requests", "commit": "76dfda3dbbe3", "functions": 691,
+                   "tests": 347, "calls": 478, "summaries": 691, "vectors": 691}]})
+    app = go(start(), "Repositories")
+    values = {m.label: m.value for m in app.metric}
+    assert values["Neo4j"].startswith("up") and values["Ollama"].startswith("down")
+    assert len(app.dataframe) == 1
+
+
+def test_safety_page_shows_the_audit_log(fake_backend, monkeypatch):
+    monkeypatch.setattr(client, "audit", lambda url: [
+        {"time": "t2", "event": "tool", "tool": "edit_file", "outcome": "refused",
+         "reason": "no approval"},
+        {"time": "t1", "event": "approved", "approved_by": "aditya"}])
+    app = go(start(), "Safety")
+    values = {m.label: m.value for m in app.metric}
+    assert values["Approvals"] == "1" and values["Refused writes"] == "1"
+    assert len(app.dataframe) == 1
+
+
+def test_results_page_shows_the_table_and_chart(fake_backend, monkeypatch):
+    setup = {"setup": "vector", "questions": 40, "fully_correct": 10, "must_cite_recall": 0.3,
+             "retrieval_recall": 0.5, "valid_citations": 0.9, "on_target": 0.4,
+             "seconds": 12.0, "tool_rounds": 0.0}
+    monkeypatch.setattr(client, "results", lambda url: {
+        "setups": [setup], "by_kind": {"callers": {"vector": 0.3}}, "files": ["b.json"]})
+    app = go(start(), "Results")
+    assert len(app.dataframe) == 2
+
+
+def test_results_page_without_results(fake_backend, monkeypatch):
+    monkeypatch.setattr(client, "results", lambda url: {"setups": [], "by_kind": {},
+                                                        "files": []})
+    app = go(start(), "Results")
+    assert "No benchmark results yet" in app.info[0].value
