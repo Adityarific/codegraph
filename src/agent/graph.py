@@ -123,6 +123,26 @@ class State(TypedDict, total=False):
     warning: str
 
 
+TEXT_CALL_WRAPPER = re.compile(r"^(```(json)?|<tool_call>)\s*|\s*(```|</tool_call>)$")
+
+
+def tool_calls_in_text(text: str, tool_names: list[str]) -> list[dict]:
+    """Tool calls some models write as JSON text ({"name": ..., "arguments": {...}} or a
+    list of them, maybe in a ``` fence or <tool_call> tags) instead of real tool calls.
+    Only a whole reply that is exactly that, for tools that exist, counts."""
+    body = TEXT_CALL_WRAPPER.sub("", text.strip())
+    try:
+        found = json.loads(body)
+    except ValueError:
+        return []
+    calls = found if isinstance(found, list) else [found]
+    if not calls or not all(isinstance(c, dict) and c.get("name") in tool_names
+                            and isinstance(c.get("arguments"), dict) for c in calls):
+        return []
+    return [{"name": c["name"], "args": c["arguments"], "id": f"text-call-{n}",
+             "type": "tool_call"} for n, c in enumerate(calls)]
+
+
 def text_of(content) -> str:
     """Message content as plain text (tools may return a list of content blocks)."""
     if isinstance(content, str):
@@ -227,7 +247,12 @@ def build_agent(model, tools: list, repo_root: Callable[[str], Path]) -> Compile
             note = HumanMessage(STEP_LIMIT_NOTE)
             reply = await model.ainvoke([*state["messages"], note])
             return {"messages": [note, AIMessage(text_of(reply.content))]}
-        return {"messages": [await model_with_tools.ainvoke(state["messages"])]}
+        reply = await model_with_tools.ainvoke(state["messages"])
+        if not reply.tool_calls:
+            calls = tool_calls_in_text(text_of(reply.content), list(tools_by_name))
+            if calls:
+                reply = AIMessage("", tool_calls=calls)
+        return {"messages": [reply]}
 
     async def run_tools(state: State) -> State:
         calls = state["messages"][-1].tool_calls

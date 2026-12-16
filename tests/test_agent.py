@@ -339,3 +339,34 @@ def test_chat_model_uses_the_bigger_context_window(fake_env):
     assert model.model == "qwen2.5-coder:7b"
     assert model.num_ctx == 16384  # Ollama's default of 4096 cut off the question
     assert model.temperature == 0
+
+
+# Some models (qwen2.5-coder:7b) write a tool call as JSON text instead of a real tool
+# call. The agent turns such text into a tool call, but only for tools that exist.
+
+TEXT_CALL = '{"name": "get_callers", "arguments": {"function_id": "pkg/cookies.py::save_cookies"}}'
+
+
+@pytest.mark.parametrize("text", [
+    TEXT_CALL,
+    f"```json\n{TEXT_CALL}\n```",
+    f"<tool_call>\n{TEXT_CALL}\n</tool_call>",
+    f"```json\n[{TEXT_CALL}]\n```",
+])
+def test_tool_call_written_as_text_is_run(root, text):
+    model = FakeModel("code", text, "send calls save_cookies (pkg/cookies.py:2).")
+    state = run(model, root)
+    assert state["steps"] == 1
+    assert any(isinstance(m, ToolMessage) and "pkg/session.py::send" in m.content
+               for m in state["messages"])
+
+
+@pytest.mark.parametrize("text", [
+    '{"name": "delete_repo", "arguments": {}}',  # not one of the tools
+    '{"name": "get_callers"}',  # no arguments
+    'save_cookies is called by send {"name": "get_callers", "arguments": {}}',  # prose
+    f'[{TEXT_CALL}, {{"name": "delete_repo", "arguments": {{}}}}]',  # one bad call
+])
+def test_other_json_text_is_an_answer_not_a_tool_call(root, text):
+    from src.agent.graph import tool_calls_in_text
+    assert tool_calls_in_text(text, ["get_callers"]) == []

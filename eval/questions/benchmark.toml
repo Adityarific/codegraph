@@ -192,3 +192,440 @@ must_cite = [
     "src/itsdangerous/signer.py::Signer.__init__",
 ]
 lines = ["src/itsdangerous/signer.py:143", "src/itsdangerous/signer.py:196", "src/itsdangerous/signer.py:236"]
+
+# ---- q11-q40 added 2026-12-16 (Phase 6), checked by hand against the pinned commits ----
+
+[[question]]
+id = "q11"
+repo = "theskumar/python-dotenv"
+kind = "callers"
+question = "Which functions call find_dotenv?"
+answer = """
+Three: load_dotenv (src/dotenv/main.py:469) and dotenv_values (src/dotenv/main.py:508)
+call it when neither dotenv_path nor stream is given, and the IPython magic
+IPythonDotEnv.dotenv calls it at src/dotenv/ipython.py:39.
+"""
+must_cite = [
+    "src/dotenv/main.py::load_dotenv",
+    "src/dotenv/main.py::dotenv_values",
+    "src/dotenv/ipython.py::IPythonDotEnv.dotenv",
+]
+lines = ["src/dotenv/main.py:469", "src/dotenv/main.py:508", "src/dotenv/ipython.py:39"]
+
+[[question]]
+id = "q12"
+repo = "theskumar/python-dotenv"
+kind = "locate"
+question = "Where is the PYTHON_DOTENV_DISABLED environment variable checked?"
+answer = """
+_load_dotenv_disabled (src/dotenv/main.py:22-29) returns True when the variable is one of
+1, true, t, yes or y (case-insensitive). load_dotenv calls it first (src/dotenv/main.py:462)
+and returns False without loading anything.
+"""
+must_cite = ["src/dotenv/main.py::_load_dotenv_disabled", "src/dotenv/main.py::load_dotenv"]
+lines = ["src/dotenv/main.py:24", "src/dotenv/main.py:462"]
+
+[[question]]
+id = "q13"
+repo = "theskumar/python-dotenv"
+kind = "explain"
+question = "How does set_key avoid leaving a half-written .env file when something fails?"
+answer = """
+set_key writes through the rewrite context manager. rewrite writes the new content to a
+temporary file in the same folder (src/dotenv/main.py:187), and only when no error happened
+moves it over the original with os.replace (src/dotenv/main.py:215), keeping the file mode.
+On any error it deletes the temporary file with _discard_temp_file (src/dotenv/main.py:217,
+:220) and the original stays unchanged.
+"""
+must_cite = ["src/dotenv/main.py::rewrite", "src/dotenv/main.py::_discard_temp_file"]
+lines = ["src/dotenv/main.py:187", "src/dotenv/main.py:215", "src/dotenv/main.py:220"]
+
+[[question]]
+id = "q14"
+repo = "theskumar/python-dotenv"
+kind = "callers"
+question = "Which functions use the rewrite context manager?"
+answer = """
+set_key (src/dotenv/main.py:267) and unset_key (src/dotenv/main.py:314).
+"""
+must_cite = ["src/dotenv/main.py::set_key", "src/dotenv/main.py::unset_key"]
+lines = ["src/dotenv/main.py:267", "src/dotenv/main.py:314"]
+
+[[question]]
+id = "q15"
+repo = "theskumar/python-dotenv"
+kind = "impact"
+question = "What could break if parse_stream in parser.py changes?"
+answer = """
+parse_stream is called by DotEnv.parse (src/dotenv/main.py:97), set_key
+(src/dotenv/main.py:273) and unset_key (src/dotenv/main.py:318). Through DotEnv.parse it
+reaches DotEnv.dict and so load_dotenv, dotenv_values, get_key and the dotenv run command:
+every way of reading a .env file, plus both writers.
+"""
+must_cite = [
+    "src/dotenv/main.py::DotEnv.parse",
+    "src/dotenv/main.py::set_key",
+    "src/dotenv/main.py::unset_key",
+]
+lines = ["src/dotenv/main.py:97", "src/dotenv/main.py:273", "src/dotenv/main.py:318"]
+
+[[question]]
+id = "q16"
+repo = "theskumar/python-dotenv"
+kind = "locate"
+question = "Where does find_dotenv walk up the folders looking for the file?"
+answer = """
+find_dotenv (src/dotenv/main.py:376-428) loops over _walk_to_root(path)
+(src/dotenv/main.py:420). _walk_to_root (src/dotenv/main.py:358-373) yields the start folder
+and each parent until the root. The first folder where _is_file_or_fifo finds the file wins.
+"""
+must_cite = ["src/dotenv/main.py::find_dotenv", "src/dotenv/main.py::_walk_to_root"]
+lines = ["src/dotenv/main.py:420", "src/dotenv/main.py:358"]
+
+[[question]]
+id = "q17"
+repo = "theskumar/python-dotenv"
+kind = "explain"
+question = "With override=False, when a value refers to ${X} and X is set both earlier in the .env file and in the OS environment, which one is used?"
+answer = """
+The OS environment. In resolve_variables, with override False the lookup dict is filled with
+the values read so far and then updated with os.environ (src/dotenv/main.py:349-350), so
+os.environ wins. With override True the order is reversed (src/dotenv/main.py:346-347).
+"""
+must_cite = ["src/dotenv/main.py::resolve_variables"]
+lines = ["src/dotenv/main.py:346", "src/dotenv/main.py:350"]
+
+[[question]]
+id = "q18"
+repo = "theskumar/python-dotenv"
+kind = "locate"
+question = "Where is the ${NAME:-default} syntax parsed and the default used?"
+answer = """
+The _posix_variable regex (src/dotenv/variables.py:5-15) matches ${name} with an optional
+:-default. parse_variables (src/dotenv/variables.py:70-86) splits a value into Literal and
+Variable atoms, and Variable.resolve (src/dotenv/variables.py:64-67) uses the default when
+the name is missing.
+"""
+must_cite = ["src/dotenv/variables.py::parse_variables", "src/dotenv/variables.py::Variable.resolve"]
+lines = ["src/dotenv/variables.py:5", "src/dotenv/variables.py:70", "src/dotenv/variables.py:64"]
+
+[[question]]
+id = "q19"
+repo = "theskumar/python-dotenv"
+kind = "explain"
+question = "How does the dotenv run command pass the .env variables to the program it starts?"
+answer = """
+run (src/dotenv/cli.py:194-211) reads the file with DotEnv(...).dict(), keeps values that are
+not None (and, without override, not already set), then calls run_command. run_command
+(src/dotenv/cli.py:214-264) copies os.environ, adds the values (src/dotenv/cli.py:236) and
+replaces the process with os.execvpe (src/dotenv/cli.py:261); on Windows it uses Popen.
+"""
+must_cite = ["src/dotenv/cli.py::run", "src/dotenv/cli.py::run_command"]
+lines = ["src/dotenv/cli.py:236", "src/dotenv/cli.py:261"]
+
+[[question]]
+id = "q20"
+repo = "theskumar/python-dotenv"
+kind = "tests"
+question = "Which tests check that PYTHON_DOTENV_DISABLED stops load_dotenv?"
+answer = """
+In tests/test_main.py: test_load_dotenv_disabled (line 636), test_load_dotenv_disabled_notification
+(665), plus the opposite cases test_load_dotenv_enabled and
+test_load_dotenv_enabled_no_notification, and test_load_dotenv_doesnt_disable_itself.
+"""
+must_cite = [
+    "tests/test_main.py::test_load_dotenv_disabled",
+    "tests/test_main.py::test_load_dotenv_disabled_notification",
+]
+lines = ["tests/test_main.py:636", "tests/test_main.py:665"]
+
+[[question]]
+id = "q21"
+repo = "theskumar/python-dotenv"
+kind = "history"
+question = "Which three commits most recently changed src/dotenv/parser.py?"
+answer = """
+bad5771 "Handle CRLF invalid lines in parser recovery (#669)", f5485a6 "fix: parse empty
+unquoted value with inline comment as empty string" and f7b18d9 "fix: round-trip
+backslashes through set_key (#680)".
+"""
+commits = [
+    "bad5771ce54fd643538f177aab1465e4375e2039",
+    "f5485a61eefa5e686d6d5bdc7aa9ad6b104b1e92",
+    "f7b18d9c72d1abcc2ad4023424b84f5bee30d266",
+]
+
+[[question]]
+id = "q22"
+repo = "theskumar/python-dotenv"
+kind = "explain"
+question = "What happens to a line in a .env file that cannot be parsed?"
+answer = """
+parse_binding catches the parser Error (src/dotenv/parser.py:178), skips the rest of the line
+and returns a Binding with key None and error=True (src/dotenv/parser.py:184).
+with_warn_for_invalid_lines (src/dotenv/main.py:32-39) logs a warning with the line number,
+and the line is otherwise ignored.
+"""
+must_cite = ["src/dotenv/parser.py::parse_binding", "src/dotenv/main.py::with_warn_for_invalid_lines"]
+lines = ["src/dotenv/parser.py:178", "src/dotenv/main.py:35"]
+
+[[question]]
+id = "q23"
+repo = "pallets/itsdangerous"
+kind = "locate"
+question = "Where is a signature compared in constant time?"
+answer = """
+SigningAlgorithm.verify_signature (src/itsdangerous/signer.py:24-28) uses
+hmac.compare_digest (src/itsdangerous/signer.py:28). Signer.verify_signature calls it once
+per secret key (src/itsdangerous/signer.py:236-240).
+"""
+must_cite = [
+    "src/itsdangerous/signer.py::SigningAlgorithm.verify_signature",
+    "src/itsdangerous/signer.py::Signer.verify_signature",
+]
+lines = ["src/itsdangerous/signer.py:28", "src/itsdangerous/signer.py:236"]
+
+[[question]]
+id = "q24"
+repo = "pallets/itsdangerous"
+kind = "callers"
+question = "Which functions call base64_decode?"
+answer = """
+Signer.verify_signature (src/itsdangerous/signer.py:230), TimestampSigner.unsign for the
+timestamp (src/itsdangerous/timed.py:113) and URLSafeSerializerMixin.load_payload
+(src/itsdangerous/url_safe.py:37).
+"""
+must_cite = [
+    "src/itsdangerous/signer.py::Signer.verify_signature",
+    "src/itsdangerous/timed.py::TimestampSigner.unsign",
+    "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload",
+]
+lines = ["src/itsdangerous/signer.py:230", "src/itsdangerous/timed.py:113", "src/itsdangerous/url_safe.py:37"]
+
+[[question]]
+id = "q25"
+repo = "pallets/itsdangerous"
+kind = "explain"
+question = "When does the URL-safe serializer compress the payload, and how does it know to decompress it?"
+answer = """
+URLSafeSerializerMixin.dump_payload (src/itsdangerous/url_safe.py:55-69) zlib-compresses the
+JSON (line 58) and keeps the compressed form only if it is shorter; then it puts a "." in
+front of the base64 text. load_payload (src/itsdangerous/url_safe.py:23-53) sees the leading
+"." and decompresses after base64 decoding.
+"""
+must_cite = [
+    "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.dump_payload",
+    "src/itsdangerous/url_safe.py::URLSafeSerializerMixin.load_payload",
+]
+lines = ["src/itsdangerous/url_safe.py:58", "src/itsdangerous/url_safe.py:32"]
+
+[[question]]
+id = "q26"
+repo = "pallets/itsdangerous"
+kind = "impact"
+question = "What could break if Signer.derive_key changes?"
+answer = """
+derive_key is called by Signer.get_signature (src/itsdangerous/signer.py:218) and
+Signer.verify_signature (src/itsdangerous/signer.py:237). So signing (Signer.sign,
+TimestampSigner.sign, Serializer.dumps) and checking (unsign, validate, Serializer.loads)
+would all change: every token made before the change would stop verifying.
+"""
+must_cite = [
+    "src/itsdangerous/signer.py::Signer.get_signature",
+    "src/itsdangerous/signer.py::Signer.verify_signature",
+]
+lines = ["src/itsdangerous/signer.py:218", "src/itsdangerous/signer.py:237"]
+
+[[question]]
+id = "q27"
+repo = "pallets/itsdangerous"
+kind = "explain"
+question = "What does loads_unsafe return when the signature is wrong?"
+answer = """
+It returns (False, payload): Serializer._loads_unsafe_impl (src/itsdangerous/serializer.py:367-395)
+catches BadSignature and, if the error carries the payload, loads it anyway
+(src/itsdangerous/serializer.py:383-393). If there is no payload or it cannot be loaded, it
+returns (False, None). A valid signature gives (True, value).
+"""
+must_cite = ["src/itsdangerous/serializer.py::Serializer._loads_unsafe_impl"]
+lines = ["src/itsdangerous/serializer.py:383"]
+
+[[question]]
+id = "q28"
+repo = "pallets/itsdangerous"
+kind = "locate"
+question = "Where does itsdangerous refuse a separator that could appear in a signature?"
+answer = """
+Signer.__init__ raises ValueError when sep is a character of the base64 alphabet
+(src/itsdangerous/signer.py:146).
+"""
+must_cite = ["src/itsdangerous/signer.py::Signer.__init__"]
+lines = ["src/itsdangerous/signer.py:146"]
+
+[[question]]
+id = "q29"
+repo = "pallets/itsdangerous"
+kind = "tests"
+question = "Which tests check key rotation and fallback signers?"
+answer = """
+TestSigner.test_secret_keys (tests/test_itsdangerous/test_signer.py:94) signs with a list of
+keys, and TestSerializer.test_fallback_signers (tests/test_itsdangerous/test_serializer.py:155)
+checks that a value signed by an older signer still loads.
+"""
+must_cite = [
+    "tests/test_itsdangerous/test_signer.py::TestSigner.test_secret_keys",
+    "tests/test_itsdangerous/test_serializer.py::TestSerializer.test_fallback_signers",
+]
+lines = ["tests/test_itsdangerous/test_signer.py:94", "tests/test_itsdangerous/test_serializer.py:155"]
+
+[[question]]
+id = "q30"
+repo = "pallets/itsdangerous"
+kind = "history"
+question = "Which three commits most recently changed src/itsdangerous/timed.py?"
+answer = """
+c294b2f "fix pyright findings", 2b4057a "update dev dependencies" and 999ce7a "Improve
+generic typing further".
+"""
+commits = [
+    "c294b2fb47447d83be02470525c9c6292ce5fd74",
+    "2b4057a393a3a3ac30ffec644f3985bfbd4ef155",
+    "999ce7af1f0502a224d33338e6ded8bc1e81cb2f",
+]
+
+[[question]]
+id = "q31"
+repo = "pallets/itsdangerous"
+kind = "explain"
+question = "In what order does Serializer.loads try signers when unsigning?"
+answer = """
+Serializer.loads (src/itsdangerous/serializer.py:328-343) loops over iter_unsigners and returns
+the first that works. iter_unsigners (src/itsdangerous/serializer.py:287-307) yields the
+configured signer first, then for each entry of fallback_signers (line 297) one signer per
+secret key. If all fail, the last BadSignature is raised.
+"""
+must_cite = [
+    "src/itsdangerous/serializer.py::Serializer.loads",
+    "src/itsdangerous/serializer.py::Serializer.iter_unsigners",
+]
+lines = ["src/itsdangerous/serializer.py:297", "src/itsdangerous/serializer.py:339"]
+
+[[question]]
+id = "q32"
+repo = "psf/requests"
+kind = "callers"
+question = "Which functions call should_bypass_proxies?"
+answer = """
+get_environ_proxies (src/requests/utils.py:879) and resolve_proxies (src/requests/utils.py:932).
+"""
+must_cite = ["src/requests/utils.py::get_environ_proxies", "src/requests/utils.py::resolve_proxies"]
+lines = ["src/requests/utils.py:879", "src/requests/utils.py:932"]
+
+[[question]]
+id = "q33"
+repo = "psf/requests"
+kind = "callers"
+question = "Which functions call get_encoding_from_headers?"
+answer = """
+HTTPAdapter.build_response sets response.encoding with it (src/requests/adapters.py:385), and
+get_unicode_from_response uses it (src/requests/utils.py:659).
+"""
+must_cite = ["src/requests/adapters.py::HTTPAdapter.build_response", "src/requests/utils.py::get_unicode_from_response"]
+lines = ["src/requests/adapters.py:385", "src/requests/utils.py:659"]
+
+[[question]]
+id = "q34"
+repo = "psf/requests"
+kind = "explain"
+question = "When does requests change the HTTP method while following a redirect?"
+answer = """
+SessionRedirectMixin.rebuild_method (src/requests/sessions.py:370-392): a 303 turns any method
+except HEAD into GET, a 302 does the same (browser behaviour), and a 301 turns POST into GET.
+resolve_redirects calls it for every redirect (src/requests/sessions.py:247).
+"""
+must_cite = ["src/requests/sessions.py::SessionRedirectMixin.rebuild_method"]
+lines = ["src/requests/sessions.py:379", "src/requests/sessions.py:389", "src/requests/sessions.py:247"]
+
+[[question]]
+id = "q35"
+repo = "psf/requests"
+kind = "locate"
+question = "Where is the Content-Length header of a request set?"
+answer = """
+PreparedRequest.prepare_content_length (src/requests/models.py:654-668): it uses super_len of
+the body, or "0" for a method other than GET or HEAD with no body. prepare_body
+(src/requests/models.py:646) and prepare_auth (src/requests/models.py:697) call it.
+"""
+must_cite = ["src/requests/models.py::PreparedRequest.prepare_content_length"]
+lines = ["src/requests/models.py:661", "src/requests/models.py:646"]
+
+[[question]]
+id = "q36"
+repo = "psf/requests"
+kind = "explain"
+question = "How are session settings and per-request settings merged, and how can a request remove a session header?"
+answer = """
+merge_setting (src/requests/sessions.py:76-106): if either side is None the other is used; if
+both are dicts, the session dict is copied and updated with the request dict, and keys whose
+value is None are deleted (src/requests/sessions.py:103). So passing a header with value
+None removes it. Session.prepare_request uses it for headers, params and auth
+(src/requests/sessions.py:547-551).
+"""
+must_cite = ["src/requests/sessions.py::merge_setting"]
+lines = ["src/requests/sessions.py:103", "src/requests/sessions.py:547"]
+
+[[question]]
+id = "q37"
+repo = "psf/requests"
+kind = "impact"
+question = "What could break if super_len in utils.py changes?"
+answer = """
+super_len is called by PreparedRequest.prepare_body (src/requests/models.py:605), to decide
+between Content-Length and chunked streaming, and by PreparedRequest.prepare_content_length
+(src/requests/models.py:657). A wrong length would mean a wrong Content-Length header or a
+switch to Transfer-Encoding: chunked for uploads.
+"""
+must_cite = ["src/requests/models.py::PreparedRequest.prepare_body", "src/requests/models.py::PreparedRequest.prepare_content_length"]
+lines = ["src/requests/models.py:605", "src/requests/models.py:657"]
+
+[[question]]
+id = "q38"
+repo = "psf/requests"
+kind = "tests"
+question = "Which tests cover should_bypass_proxies?"
+answer = """
+In tests/test_utils.py: test_should_bypass_proxies (line 759), plus
+test_should_bypass_proxies_pass_only_hostname, _no_proxy, _no_proxy_domain_boundary and the
+Windows registry variants (lines 787-985).
+"""
+must_cite = ["tests/test_utils.py::test_should_bypass_proxies"]
+lines = ["tests/test_utils.py:759", "tests/test_utils.py:838"]
+
+[[question]]
+id = "q39"
+repo = "psf/requests"
+kind = "history"
+question = "Which three commits most recently changed src/requests/utils.py?"
+answer = """
+661970d "Disable commonly ignored Pyright linting rules (#7497)", a4f9a59 "Port bpo-39057 to
+Requests (#7427)" and 3816cfa "Parameterize SupportsItems to handle Mapping key invariance
+(#7426)".
+"""
+commits = [
+    "661970d171d9c3e12e4c789c4768db647d8c4da0",
+    "a4f9a5999bdb9bf2d6e7c8aa973b28cacb17134f",
+    "3816cfa1abd42dca21b9e837f26c59b246016aaf",
+]
+
+[[question]]
+id = "q40"
+repo = "psf/requests"
+kind = "explain"
+question = "What encoding does requests assume for a response whose Content-Type has no charset?"
+answer = """
+get_encoding_from_headers (src/requests/utils.py:569-591): ISO-8859-1 for text/* types
+(line 587), utf-8 for application/json (line 591), otherwise None, in which case
+Response.text falls back to a guess (apparent_encoding).
+"""
+must_cite = ["src/requests/utils.py::get_encoding_from_headers"]
+lines = ["src/requests/utils.py:587", "src/requests/utils.py:591"]
