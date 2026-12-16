@@ -380,3 +380,18 @@
 
 **Blockers**
 - None
+
+## 2026-12-17 (later): fixes for evaluation failures 1-3, final agent run
+
+**Done**
+- Fix 2 kept: a bare function id counts as a citation of its lines (all setups rescored with the same rule; `python -m eval.run_baselines --rescore FILE`)
+- Fix 3 kept: a fenced JSON tool call inside prose runs when the reply cites nothing
+- Fix 1 tried and removed: the "check with a tool first" nudge doubled tool use (34/40) but gave 19/40 instead of 20/40 and 5.6 s slower; the model picked wrong tools and invented tool results
+- Final numbers (docs/evaluation.md): fully correct keyword 0/40, vector 4/40, vector+graph 10/40, agent 20/40; must-cite recall 5%, 14%, 38%, 68%; agent 37.6 s per answer
+- 453 tests pass
+
+**Next (Phase 7)**
+- Security hardening and the live deployment, as in docs/PLAN.md
+
+**Blockers**
+- None
