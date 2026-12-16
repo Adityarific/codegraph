@@ -28,6 +28,8 @@ class Settings:
     embedding_model: str
     llm_api_key: str = field(repr=False)
     github_token: str = field(repr=False)
+    github_write_token: str = field(repr=False)
+    approval_secret: str = field(repr=False)
     target_repo: str
     ollama_url: str
     langsmith_api_key: str = field(repr=False)
@@ -62,6 +64,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         embedding_model=_read(env, "EMBEDDING_MODEL"),
         llm_api_key=_read(env, "LLM_API_KEY"),
         github_token=_read(env, "GITHUB_TOKEN"),
+        github_write_token=_read(env, "GITHUB_WRITE_TOKEN"),
+        approval_secret=_read(env, "APPROVAL_SECRET"),
         target_repo=_read(env, "TARGET_REPO"),
         ollama_url=_read(env, "OLLAMA_URL") or "http://localhost:11434",
         langsmith_api_key=_read(env, "LANGSMITH_API_KEY"),

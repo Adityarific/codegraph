@@ -36,9 +36,12 @@ class GitHubClient:
     def __repr__(self) -> str:
         return f"GitHubClient(base_url={self.base_url!r})"
 
-    def _open(self, path: str, params: dict | None = None):
+    def _open(self, path: str, params: dict | None = None, method: str = "GET",
+              body: dict | None = None):
         query = f"?{urllib.parse.urlencode(params)}" if params else ""
-        request = urllib.request.Request(f"{self.base_url}{path}{query}", headers={
+        data = json.dumps(body).encode() if body is not None else None
+        request = urllib.request.Request(f"{self.base_url}{path}{query}", data=data,
+                                         method=method, headers={
             "Authorization": f"Bearer {self._token}",
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
@@ -58,6 +61,14 @@ class GitHubClient:
         try:
             with self._open(path, params) as response:
                 return json.loads(response.read())
+        except urllib.error.HTTPError as error:
+            raise self._error(error) from None
+
+    def send_json(self, method: str, path: str, body: dict):
+        """A POST, PUT or PATCH with a JSON body (only the write server calls this)."""
+        try:
+            with self._open(path, method=method, body=body) as response:
+                return json.loads(response.read() or b"{}")
         except urllib.error.HTTPError as error:
             raise self._error(error) from None
 

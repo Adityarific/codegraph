@@ -40,8 +40,8 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 
 - [ ] Fixer step that proposes a change as a diff with a written reason
 - [ ] Pause with `interrupt()` and show an approval card (diff, reason, tests to run) in the UI
-- [ ] GitHub write tools (create branch, edit file, open draft PR) that refuse to run without a valid approval record *(needs: a test repo you own)*
-- [ ] Tests that call each write tool without approval and confirm it is refused
+- [x] GitHub write tools (create branch, edit file, open draft PR) that refuse to run without a valid approval record (`src/approval.py`, `src/mcp_servers/github/write_server.py`)
+- [x] Tests that call each write tool without approval and confirm it is refused
 - [ ] Sandbox MCP server: Docker container, no network, time/memory/CPU limits, one fixed test command
 - [ ] Retry loop with a maximum number of attempts; every retry goes back through approval
 - [ ] Audit log: who approved what, which tool ran, what it returned

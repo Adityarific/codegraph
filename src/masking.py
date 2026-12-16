@@ -40,3 +40,17 @@ def mask_secrets(text: str) -> str:
     text = TOKENS.sub(MASK, text)
     text = URL_PASSWORD.sub(lambda m: f"{m.group(1)}{MASK}{m.group(3)}", text)
     return SECRET_ASSIGNMENT.sub(lambda m: f"{m.group(1)}{m.group(2)}{MASK}{m.group(2)}", text)
+
+
+def mask_all(data):
+    """A copy of `data` with every string masked, at any depth (dicts, lists, tuples,
+    and pydantic objects such as LangChain messages)."""
+    if isinstance(data, str):
+        return mask_secrets(data)
+    if isinstance(data, dict):
+        return {key: mask_all(value) for key, value in data.items()}
+    if isinstance(data, list | tuple):
+        return type(data)(mask_all(item) for item in data)
+    if hasattr(data, "model_dump"):
+        return mask_all(data.model_dump())
+    return data

@@ -64,3 +64,13 @@ def test_llm_context_defaults_to_16k(fake_env):
     assert load_settings(fake_env).llm_context == 16384
     fake_env["LLM_CONTEXT"] = "8192"
     assert load_settings(fake_env).llm_context == 8192
+
+
+def test_write_token_and_approval_secret_are_read_and_hidden(fake_env):
+    fake_env["GITHUB_WRITE_TOKEN"] = "github_pat_write-secret"
+    fake_env["APPROVAL_SECRET"] = "approval-secret-" + "x" * 32
+    settings = load_settings(fake_env)
+    assert settings.github_write_token == "github_pat_write-secret"
+    assert settings.approval_secret.startswith("approval-secret-")
+    assert "write-secret" not in repr(settings)
+    assert "approval-secret-" not in repr(settings)

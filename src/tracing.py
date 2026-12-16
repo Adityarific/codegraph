@@ -7,26 +7,13 @@ LANGSMITH_TRACING is never set, so LangChain does not send unmasked traces on it
 only runs given this tracer as a callback are sent.
 """
 
-from typing import Any
-
 from langchain_core.tracers import LangChainTracer
 from langsmith import Client
 
 from src.config import Settings
-from src.masking import mask_secrets
+from src.masking import mask_all
 
-
-def mask_trace(data: Any) -> Any:
-    """A copy of `data` with every string masked, at any depth."""
-    if isinstance(data, str):
-        return mask_secrets(data)
-    if isinstance(data, dict):
-        return {key: mask_trace(value) for key, value in data.items()}
-    if isinstance(data, list | tuple):
-        return type(data)(mask_trace(item) for item in data)
-    if hasattr(data, "model_dump"):  # message objects and other pydantic models
-        return mask_trace(data.model_dump())
-    return data
+mask_trace = mask_all  # every string in a trace is masked, at any depth
 
 
 def build_tracer(settings: Settings, project: str | None = None) -> LangChainTracer | None:

@@ -85,3 +85,26 @@ def test_http_error_gives_status_without_the_token(servers):
 
 def test_token_is_not_in_repr():
     assert TOKEN not in repr(GitHubClient(TOKEN))
+
+
+class Writer(Recorder):
+    def do_POST(self):  # noqa: N802
+        length = int(self.headers["Content-Length"])
+        type(self).seen.append((self.command, self.path, json.loads(self.rfile.read(length))))
+        self.send_response(201)
+        self.end_headers()
+        self.wfile.write(b'{"ok": true}')
+
+    do_PUT = do_POST  # noqa: N815
+
+
+def test_send_json_posts_a_body_with_the_token(servers):
+    handler = type("Handler", (Writer,), {"routes": {}, "seen": []})
+    server = http.server.HTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        client = GitHubClient(TOKEN, base_url=f"http://127.0.0.1:{server.server_port}")
+        assert client.send_json("PUT", "/repos/a/b/contents/x.py", {"branch": "b"}) == {"ok": True}
+        assert handler.seen == [("PUT", "/repos/a/b/contents/x.py", {"branch": "b"})]
+    finally:
+        server.shutdown()
