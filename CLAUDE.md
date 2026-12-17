@@ -38,6 +38,10 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 - Sandbox image (once): `docker build -t codegraph-sandbox:1 src/mcp_servers/sandbox`
 - Sandbox MCP server (stdio, needs Docker): `python -m src.mcp_servers.sandbox.server`
 - Integration tests (need Docker): `pytest -m integration`
+- First-run setup (clone, graph, seed summaries, embeddings): `python -m src.setup_data`
+- Whole system in Docker: `docker compose up -d` (Mac with host Ollama: COMPOSE_PROFILES= and DOCKER_OLLAMA_URL in .env)
+- Check the GitHub tokens' rights: `python -m src.check_tokens`
+- Prompt-injection cases (live model): `python -m eval.injection`
 - Benchmark: `python -m eval.run`
 
 ## Rules that must never be broken

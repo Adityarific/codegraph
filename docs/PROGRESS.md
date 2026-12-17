@@ -395,3 +395,21 @@
 
 **Blockers**
 - None
+
+## 2026-12-17 (evening): Phase 7 started
+
+**Done**
+- Masking: the real secret values from .env are masked everywhere, and every backend log line
+- Token check: `python -m src.check_tokens`, harmless write probes; read token can change nothing, write token only TARGET_REPO (14/14 live)
+- Prompt injection (docs/security.md): 5 live cases. qwen2.5-coder:7b obeyed 2 of 5 (PR title, issue text). New guards: the fixer accepts exactly one function (blocked the injected `os.system`), risky added lines warned on the approval card, answers that repeat a command or outside link get a warning. No write was ever attempted, the fake token never reached the model
+- One `docker compose up`: Dockerfile, app/setup/api/ui services, Ollama as a profile, seed summaries so a fresh machine needs no hours of summarizing; checked end to end on the Mac (question answered in the containerized UI with 17 checked citations)
+- MCP servers get settings by environment; read servers never get the write secrets
+- GitHub Actions workflow (ruff, pytest, image build); 485 tests pass in a clean copy with no data and no .env
+- README: quick start for a fresh machine
+
+**Next**
+- Decide the host for the live deployment, and put the project on GitHub (needed for CI and the deploy)
+- Deploy; follow the README on the fresh server (this also checks the bundled Ollama)
+
+**Blockers**
+- Hosting and GitHub repository need the user's decision
