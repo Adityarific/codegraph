@@ -40,6 +40,7 @@ class Settings:
     langsmith_api_key: str = field(repr=False)
     langsmith_project: str
     llm_context: int = 16384  # tokens the model sees; Ollama's default is only 4096
+    api_host: str = "127.0.0.1"  # 0.0.0.0 only inside a container (docker compose)
 
 
 def _read(env: Mapping[str, str], name: str) -> str:
@@ -78,4 +79,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         langsmith_api_key=_read(env, "LANGSMITH_API_KEY"),
         langsmith_project=_read(env, "LANGSMITH_PROJECT") or "codegraph",
         llm_context=int(_read(env, "LLM_CONTEXT") or 16384),
+        api_host=_read(env, "API_HOST") or "127.0.0.1",
     )

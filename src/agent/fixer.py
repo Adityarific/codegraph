@@ -25,6 +25,7 @@ passing tests. The task and the code are masked and given to the model as data.
 Usage: python -m src.agent.fixer "describe the bug"   (repository: TARGET_REPO in .env)
 """
 
+import ast
 import difflib
 import json
 import re
@@ -43,6 +44,7 @@ from langgraph.types import interrupt
 from src.approval import issue_approval, read_approval
 from src.audit import AuditLog
 from src.masking import mask_secrets
+from src.risky import diff_warnings
 
 MAX_ATTEMPTS = 3
 SEARCH_LIMIT = 3
@@ -108,6 +110,22 @@ def _short(name: str) -> str:
     return name.split(".")[-1]  # "Class.method" -> "method"
 
 
+def check_one_function(code: str, name: str) -> None:
+    """The code block must be exactly one definition of `name`: nothing before or after
+    it, so a fix cannot slip in an import or a module-level command."""
+    if not re.search(rf"^\s*(async\s+)?def {re.escape(name)}\(", code, re.MULTILINE):
+        raise ValueError(f"the code block must contain def {name}(...)")
+    try:
+        body = ast.parse(textwrap.dedent(code)).body
+    except SyntaxError as error:
+        raise ValueError(f"the code block is not valid Python: {error.msg}") from None
+    one = (len(body) == 1 and isinstance(body[0], ast.FunctionDef | ast.AsyncFunctionDef)
+           and body[0].name == name)
+    if not one:
+        raise ValueError(f"the code block must hold only the function {name}, with nothing "
+                         "before or after it")
+
+
 def apply_edit(root: Path, edit: dict, shown: list) -> dict[str, str]:
     """{path: new file content}: a function that was shown, replaced by the new code with
     the old indentation. `shown` holds (path, start, end, name[, cut short])."""
@@ -120,8 +138,7 @@ def apply_edit(root: Path, edit: dict, shown: list) -> dict[str, str]:
     _, first, last = match[0][:3]
     if len(match[0]) > 4 and match[0][4]:
         raise ValueError(f"{name} is too long to rewrite here; choose another function")
-    if not re.search(rf"^\s*(async\s+)?def {re.escape(name)}\(", edit["code"], re.MULTILINE):
-        raise ValueError(f"the code block must contain def {name}(...)")
+    check_one_function(edit["code"], name)
     lines = (Path(root) / path).read_text(encoding="utf-8").splitlines(keepends=True)
     indent = re.match(r"\s*", lines[first - 1]).group(0)
     new = textwrap.indent(textwrap.dedent(edit["code"]), indent)
@@ -211,6 +228,7 @@ def build_fixer(model, tools: Tools, repo_root: Path, target_repo: str, secret: 
         answer = check_reply(interrupt({
             "repo": target_repo, "branch": state["branch"], "title": edit["title"],
             "reason": edit["reason"], "diff": state["diff"], "tests": TEST_COMMAND_SHOWN,
+            "warnings": diff_warnings(state["diff"]),
             "attempt": state["attempt"], "max_attempts": MAX_ATTEMPTS,
         }))
         who = answer["approved_by"].strip()
@@ -289,12 +307,15 @@ def fixer_server_config() -> dict:
     """CodeGraph (search), the sandbox (tests) and the GitHub write server, over stdio."""
     import sys
 
+    from src.agent.graph import child_env
+
     root = Path(__file__).resolve().parents[2]
     modules = {"codegraph": "src.mcp_servers.codegraph.server",
                "sandbox": "src.mcp_servers.sandbox.server",
                "github_write": "src.mcp_servers.github.write_server"}
     return {name: {"transport": "stdio", "command": sys.executable, "args": ["-m", module],
-                   "cwd": str(root)} for name, module in modules.items()}
+                   "cwd": str(root), "env": child_env(with_write=name == "github_write")}
+            for name, module in modules.items()}
 
 
 def mcp_caller(mcp_tools: list) -> Tools:

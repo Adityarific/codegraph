@@ -36,6 +36,7 @@ from langgraph.graph.message import add_messages
 from langgraph.graph.state import CompiledStateGraph
 
 from src.masking import mask_secrets
+from src.risky import answer_warnings
 
 MAX_TOOL_ROUNDS = 6
 SEARCH_LIMIT = 5
@@ -320,6 +321,10 @@ def build_agent(model, tools: list, repo_root: Callable[[str], Path]) -> Compile
             warning.append("No checked citation in this answer.")
         if bad:
             warning.append(f"Cited but not found in the repository: {', '.join(bad)}.")
+        if answer_warnings(answer):
+            warning.append("This answer repeats a command or link from repository data, "
+                           "which may be a hidden instruction: do not run or open it "
+                           "without checking.")
         return {"done": True, "answer": answer, "citations": good, "bad_citations": bad,
                 "warning": " ".join(warning)}
 
@@ -361,18 +366,30 @@ def build_agent(model, tools: list, repo_root: Callable[[str], Path]) -> Compile
     return graph.compile()
 
 
+WRITE_SECRETS = ("GITHUB_WRITE_TOKEN", "APPROVAL_SECRET")
+
+
+def child_env(with_write: bool = False) -> dict[str, str]:
+    """The settings an MCP server process gets (in Docker there is no .env file for it to
+    read). Servers that only read never get the write token or the approval secret."""
+    import os
+
+    return {k: v for k, v in os.environ.items() if with_write or k not in WRITE_SECRETS}
+
+
 def server_config(with_github: bool) -> dict:
     """Start the MCP servers as child processes (stdio): CodeGraph, and GitHub if wanted.
 
-    With no `env` given, the MCP stdio client passes only HOME, LOGNAME, PATH, SHELL and
-    USER; each server reads its own settings from .env in the project folder.
+    Each server gets this process's settings without the write secrets (child_env); when
+    run from a checkout it also reads .env in the project folder.
     """
     import sys
 
     project_root = Path(__file__).resolve().parents[2]
     names = ["codegraph", "github"] if with_github else ["codegraph"]
     return {name: {"transport": "stdio", "command": sys.executable,
-                   "args": ["-m", f"src.mcp_servers.{name}.server"], "cwd": str(project_root)}
+                   "args": ["-m", f"src.mcp_servers.{name}.server"], "cwd": str(project_root),
+                   "env": child_env()}
             for name in names}
 
 

@@ -147,6 +147,8 @@ def show_card(card: dict) -> None:
     st.markdown(f"**Attempt {card['attempt']} of {card['max_attempts']}** · "
                 f"repository `{card['repo']}` · new branch `{card['branch']}`")
     st.markdown(f"**Why:** {card['reason']}")
+    for line in card.get("warnings", []):
+        st.error(f"Risky line added, check it before approving: `{line}`")
     st.code(card["diff"], language="diff")
     st.markdown(f"**Tests after approval:** {card['tests']}")
 

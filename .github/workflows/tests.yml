@@ -1,0 +1,31 @@
+# Lint and unit tests on every push and pull request, and a check that the app image builds.
+# Integration tests need Neo4j, Qdrant, Ollama and Docker, so they run only on a dev machine.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read   # this workflow only reads the code
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest -q
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t codegraph-app:ci .

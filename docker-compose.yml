@@ -1,3 +1,32 @@
+# The whole system with one command:   docker compose up -d
+#
+#   neo4j, qdrant      code graph and vectors
+#   ollama, models     the local model server, and a one-off job that pulls the two models
+#                      (profile "ollama"; on a Mac, use the Mac's own Ollama instead: it
+#                      uses the GPU. Set COMPOSE_PROFILES= and DOCKER_OLLAMA_URL in .env)
+#   setup              one-off: clone the pinned repos, load the graph, summaries (from
+#                      seed/), embeddings. Skips the loading when it is already done.
+#   api                backend, http://localhost:8000
+#   ui                 chat screen, http://localhost:8501
+#
+# Fixing (write tools and the Docker test sandbox) is off inside compose: the api gets no
+# write token. Run the fixer from a checkout instead (README).
+x-app: &app
+  build: .
+  image: codegraph-app:1
+  env_file:
+    - path: .env
+      required: false
+  environment: &app-env
+    NEO4J_URI: bolt://neo4j:7687
+    QDRANT_URL: http://qdrant:6333
+    OLLAMA_URL: ${DOCKER_OLLAMA_URL:-http://ollama:11434}
+    GITHUB_WRITE_TOKEN: ""
+  extra_hosts:
+    - "host.docker.internal:host-gateway"   # the Mac's own Ollama, if used
+  volumes:
+    - app_data:/app/data
+
 services:
   neo4j:
     image: neo4j:5.26-community
@@ -22,6 +51,68 @@ services:
     volumes:
       - qdrant_data:/qdrant/storage
 
+  ollama:
+    image: ollama/ollama:0.35.1
+    profiles: ["ollama"]
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  models:
+    image: ollama/ollama:0.35.1
+    profiles: ["ollama"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-c", "ollama pull qwen2.5-coder:7b && ollama pull nomic-embed-text"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  setup:
+    <<: *app
+    command: ["python", "-m", "src.setup_data"]
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      models:
+        condition: service_completed_successfully
+        required: false
+
+  api:
+    <<: *app
+    command: ["python", "-m", "src.api.app"]
+    environment:
+      <<: *app-env
+      API_HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
+  ui:
+    <<: *app
+    command: ["streamlit", "run", "ui/app.py", "--server.address", "0.0.0.0",
+              "--server.port", "8501", "--server.headless", "true",
+              "--browser.gatherUsageStats", "false"]
+    environment:
+      CODEGRAPH_API_URL: http://api:8000
+    env_file: []
+    ports:
+      - "127.0.0.1:8501:8501"
+    restart: unless-stopped
+    depends_on:
+      - api
+
 volumes:
   neo4j_data:
   qdrant_data:
+  ollama_models:
+  app_data:

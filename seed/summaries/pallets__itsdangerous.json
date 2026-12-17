@@ -1,0 +1,195 @@
+{
+ "docs/conf.py": {
+  "hash": "0fc5fcd521cb848b626459adfdd9561cc4f6c6fef0a2252053f6f1d9a1000f78",
+  "model": "gemma4:e2b",
+  "summaries": {}
+ },
+ "src/itsdangerous/__init__.py": {
+  "hash": "cd4e17bf6c055e1d4e6fb30c5d51406365ccb0d5e2bb0f65b446a9208996a9a0",
+  "model": "gemma4:e2b",
+  "summaries": {}
+ },
+ "src/itsdangerous/_json.py": {
+  "hash": "c0f4069a07b6c99f77dbc107285ea069d19ec866022502b1b54fa22ca13a5270",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "_CompactJSON.dumps": "This function serializes an object to a JSON string, setting default arguments for `ensure_ascii` to `False` and `separators` to `(\",\", \":\")`.",
+   "_CompactJSON.loads": "This function loads a JSON object from a string or bytes payload by calling the underlying `_json.loads` function."
+  }
+ },
+ "src/itsdangerous/encoding.py": {
+  "hash": "c304f3e6aff7ccb71a01dba793afef4a84adc06a9859edf4ed997f53ceda4453",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "base64_decode": "This function decodes a URL-safe base64 string, which can be either a string or bytes, into bytes. It handles padding and raises a `BadData` error if the decoding fails.",
+   "base64_encode": "This function encodes a string of bytes or text into a URL-safe Base64 encoded byte string, removing any trailing equals signs.",
+   "bytes_to_int": "This function converts a byte string into an integer by right-justifying the byte string to 8 bytes with null bytes and then extracting the first byte as an integer.",
+   "int_to_bytes": "This function converts an integer into a byte string by first converting it to bytes and then stripping any leading null bytes.",
+   "want_bytes": "The `want_bytes` function converts a string to bytes using the specified encoding, defaulting to \"utf-8\", and handles both string and bytes input."
+  }
+ },
+ "src/itsdangerous/exc.py": {
+  "hash": "46bddec68d0c44511c3d996dc1e7322b5e955756c4d8af7f175f9dfa58dc527e",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "BadData.__init__": "The `BadData.__init__` method initializes an instance by calling the parent class's constructor with the provided message and then explicitly setting the `self.message` attribute.",
+   "BadData.__str__": "This method returns the `message` attribute of the `BadData` object as a string.",
+   "BadHeader.__init__": "The `BadHeader.__init__` method initializes an instance by storing a message, an optional payload, an optional header, and an optional original error. It also sets the instance's `self.header` and `self.original_error` attributes.",
+   "BadPayload.__init__": "The `BadPayload.__init__` method initializes an instance by calling the parent constructor with a message and optionally storing an `original_error` if one is provided.",
+   "BadSignature.__init__": "The `BadSignature.__init__` method initializes an instance by calling the parent constructor with a message and stores an optional `payload` that failed a signature test.",
+   "BadTimeSignature.__init__": "The `BadTimeSignature.__init__` method initializes an instance by calling the parent constructor and setting an optional `date_signed` attribute. This attribute stores the time when the signature was created, which can be useful for indicating how stale a link is."
+  }
+ },
+ "src/itsdangerous/serializer.py": {
+  "hash": "6d6f1687897c7e3ac6eeff5bfd6794df90e299feedcc6aae3faa0e53ffe925e8",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "Serializer.__init__": "The `Serializer.__init__` method initializes a serializer instance by setting up secret keys, salt, serializer, signer, and related configuration options. It manages a list of secret keys for signature verification, supporting key rotation, and sets default serializers and signers if none are provid",
+   "Serializer._loads_unsafe_impl": "This function implements the low-level loading logic for an unsafe deserialization method, attempting to load the payload directly and falling back to loading the payload if a `BadSignature` error occurs.",
+   "Serializer.dump": "The `dump` method writes the serialized form of an object to a file-like object. It delegates the actual serialization to the `dumps` method and writes the result to the provided file handle.",
+   "Serializer.dump_payload": "This function serializes an object using the internal serializer and returns the result as bytes, encoding text results as UTF-8.",
+   "Serializer.dumps": "The `dumps` function serializes an object into a signed string using the internal serializer and an optional salt. It returns the serialized data as either a UTF-8 decoded string or raw bytes depending on the serializer's format.",
+   "Serializer.iter_unsigners": "This function iterates over all configured signers to attempt unsigning, starting with the main signer and then trying signers specified in `fallback_signers`.",
+   "Serializer.load": "The `load` method reads data from a file-like object and then calls the `loads` method to deserialize the content, optionally using a provided salt.",
+   "Serializer.load_payload": "This function loads an encoded object from a byte payload, optionally using a provided serializer to decode and deserialize the data. It raises a `BadPayload` exception if the payload is invalid or deserialization fails.",
+   "Serializer.load_unsafe": "This function loads and deserializes data from a file-like object by reading its contents and then calling the standard `loads_unsafe` method.",
+   "Serializer.loads": "The `loads` method reverses the `dumps` operation by attempting to validate and deserialize a string or bytes object, potentially using a provided salt, and raises a `BadSignature` error if validation fails.",
+   "Serializer.loads_unsafe": "This function loads a serialized object from a string or bytes, optionally with a salt, and returns a tuple indicating whether the signature is valid along with the deserialized payload. It is marked as potentially very dangerous and intended for debugging only.",
+   "Serializer.make_signer": "This function creates a new instance of a `Signer` by using the instance's secret keys and an optional salt.",
+   "Serializer.secret_key": "This function returns the last secret key from the `secret_keys` list, providing compatibility for older versions before key rotation support was implemented.",
+   "_PDataSerializer.dumps": "This function serializes an arbitrary Python object into a serialized format.",
+   "_PDataSerializer.loads": "This function deserializes a serialized payload of type `_TSerialized` into its original data.",
+   "is_text_serializer": "This function checks if a given serializer instance generates text when serializing data. It returns a type guard indicating whether the serializer produces a string."
+  }
+ },
+ "src/itsdangerous/signer.py": {
+  "hash": "60ed0257b341bc703a8f9e3d4441c91548d4a23c36a47ab0714a509d4ef23584",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "HMACAlgorithm.__init__": "The `HMACAlgorithm.__init__` method initializes the object by setting the `digest_method` attribute, defaulting to `self.default_digest_method` if no digest method is provided.",
+   "HMACAlgorithm.get_signature": "This function calculates an HMAC signature for a given value using a provided key and a specified digest method. It returns the resulting binary signature.",
+   "NoneAlgorithm.get_signature": "This function returns an empty byte string, effectively returning no signature for the given key and value.",
+   "Signer.__init__": "The `Signer.__init__` method initializes a signer object by setting up secret keys, a separator, a salt, key derivation, digest method, and algorithm. It also validates the separator to prevent conflicts with the signature itself.",
+   "Signer.derive_key": "This function derives a key based on a provided secret key or a default key from `self.secret_keys`, using different methods like concatenation, HMAC, or returning the secret key directly.",
+   "Signer.get_signature": "This function calculates and returns a Base64-encoded signature for a given string or bytes value using a derived key and a specific signing algorithm.",
+   "Signer.secret_key": "This function returns the last secret key from the `secret_keys` list, primarily for backward compatibility before key rotation support was implemented.",
+   "Signer.sign": "The `sign` method takes a string or bytes value, converts it to bytes, and returns a signature by concatenating the value, a separator, and a generated signature.",
+   "Signer.unsign": "The `unsign` method takes a signed string or bytes, splits it into a value and a signature using a separator, and verifies the signature. If the signature is valid, it returns the original value; otherwise, it raises a `BadSignature` error.",
+   "Signer.validate": "The `validate` method checks if a given signed value has a valid signature by attempting to unsign it; it returns `True` if successful and `False` if a `BadSignature` exception is raised.",
+   "Signer.verify_signature": "This function verifies a signature against a given value by attempting to decode the signature, converting the value to bytes, and checking the signature against derived keys using the configured algorithm.",
+   "SigningAlgorithm.get_signature": "This function is intended to return the signature for a given key and value, but it currently raises a `NotImplementedError`.",
+   "SigningAlgorithm.verify_signature": "This function verifies if a provided signature matches the expected signature generated using a secret key and the value.",
+   "_lazy_sha1": "This function computes the SHA-1 hash of a given byte string lazily, deferring the actual use of `hashlib.sha1` until runtime to accommodate environments where SHA-1 might not be available.",
+   "_make_keys_list": "This function converts a given secret key, which can be a string, bytes, or an iterable of strings/bytes, into a list of bytes. It wraps a single string or bytes object in `want_bytes` or converts each item in an iterable to bytes."
+  }
+ },
+ "src/itsdangerous/timed.py": {
+  "hash": "3afbf6050e8b73605931d1e516f374835456979e4319c098bfe5f284f120c6c5",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "TimedSerializer.iter_unsigners": "This function returns an iterator of `TimestampSigner` objects by calling the parent class's `iter_unsigners` method, passing along an optional salt.",
+   "TimedSerializer.loads": "The `loads` method reverses the `dumps` function by attempting to unsign a string or bytes object, optionally checking if the signature has expired based on `max_age`. It returns the deserialized payload or raises a `SignatureExpired` or `BadSignature` exception if validation fails.",
+   "TimedSerializer.loads_unsafe": "This function loads a serialized object from a string or bytes, optionally specifying a maximum age and a salt, by delegating the operation to an internal unsafe loading method.",
+   "TimestampSigner.get_timestamp": "This function returns the current time as an integer timestamp.",
+   "TimestampSigner.sign": "The `sign` method signs a given string or bytes value by appending a base64-encoded timestamp and then appending a signature of the combined value.",
+   "TimestampSigner.timestamp_to_datetime": "This function converts an integer timestamp into a timezone-aware `datetime` object in UTC.",
+   "TimestampSigner.unsign": "The `unsign` method reverses the signing process, validating the signature and checking if the included timestamp is within the specified `max_age`. If requested, it returns the original value along with the decoded timestamp.",
+   "TimestampSigner.validate": "The `validate` method checks if a given signed value is valid by attempting to unsign it, returning `True` on success and `False` if a `BadSignature` exception is raised."
+  }
+ },
+ "src/itsdangerous/url_safe.py": {
+  "hash": "6b3e1ee5f5e2fefb3e61b5a3f186709f8c2254a7de0fef8610a453e547aee0fe",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "URLSafeSerializerMixin.dump_payload": "This function serializes an object to JSON, optionally compresses the JSON using zlib, and then base64 encodes the result, prepending a dot if compression was used.",
+   "URLSafeSerializerMixin.load_payload": "This function decodes a payload, which may be base64 encoded and optionally zlib compressed, before passing the resulting data to the parent class's `load_payload` method."
+  }
+ },
+ "tests/test_itsdangerous/__init__.py": {
+  "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "model": "gemma4:e2b",
+  "summaries": {}
+ },
+ "tests/test_itsdangerous/test_encoding.py": {
+  "hash": "af71dbee0825fc8ae947b6c789b05f2331afe60efae2aee5145727446385c3f0",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "test_base64": "This function tests the base64 encoding and decoding process by encoding a value, asserting the result is bytes, and then decoding it to ensure it matches the original value.",
+   "test_base64_bad": "This function tests that attempting to base64 decode invalid data, such as \"12345\", raises a `BadData` exception.",
+   "test_int_bytes": "This function tests the round-trip conversion between an integer and its byte representation and back to an integer using `int_to_bytes` and `bytes_to_int`. It asserts that converting an integer to bytes and then back to an integer yields the original integer.",
+   "test_want_bytes": "This function tests that the `want_bytes` function returns a `bytes` object when given a value."
+  }
+ },
+ "tests/test_itsdangerous/test_serializer.py": {
+  "hash": "12a6583952e31a13edf870baf6517a8bf5403c7f072e08d7aaaccce64ab2c00a",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "TestSerializer.serializer": "This method acts as a factory to create a serializer instance by calling the provided `serializer_factory`.",
+   "TestSerializer.serializer_factory": "This function creates a serializer factory by partially applying the `request.param` method with a fixed secret key.",
+   "TestSerializer.test_alt_salt": "This test verifies that a serialized value signed with a specific salt can be successfully deserialized using the same salt.",
+   "TestSerializer.test_bad_payload_exception": "This test checks that attempting to load a serialized payload that is intentionally malformed by manipulating the original data will raise a `BadPayload` exception.",
+   "TestSerializer.test_bad_signature_exception": "This test checks that attempting to load a serialized string with a tampered signature (by removing the last character) raises a `BadSignature` exception, and verifies that the original value can be successfully loaded from the resulting payload.",
+   "TestSerializer.test_changed_value": "This test checks that serializing a value and then deserializing it yields the original value, and that modifying the serialized data results in a `BadSignature` error upon loading.",
+   "TestSerializer.test_fallback_signers": "This test verifies that a serializer using SHA256 as a fallback signer can successfully load a token signed with SHA256 using a fallback serializer configured with SHA1 and a SHA256 fallback.",
+   "TestSerializer.test_file": "This function tests that a `Serializer` can correctly serialize and deserialize data, and also that an unsafe load method returns a tuple containing a boolean and the original value.",
+   "TestSerializer.test_iter_unsigners": "This test verifies that the `iter_unsigners` method of the `Serializer` correctly returns a sequence of signers, all of which use the SHA256 digest method.",
+   "TestSerializer.test_loads_unsafe": "This test verifies the behavior of `serializer.loads_unsafe` under various conditions, including valid signed data, improperly truncated data, and data signed with a deliberately broken signature, asserting expected boolean and value outcomes.",
+   "TestSerializer.test_loads_unsafe.BadUnsign.unsign": "This function attempts to unsign a value, and if a `BadSignature` error occurs, it sets the error's payload to `None` before re-raising the exception.",
+   "TestSerializer.test_serializer": "This function tests that the `Serializer` object correctly serializes and deserializes a given value, ensuring that loading the serialized data returns the original value.",
+   "TestSerializer.test_serializer_kwargs": "This test function verifies that a serializer instance, configured with `skipkeys=True`, can successfully serialize and deserialize data, ensuring that loading an empty serialization results in an empty dictionary.",
+   "TestSerializer.test_signer_cls": "This test verifies that a custom signer class, configured with \"hmac\" key derivation, can successfully serialize and deserialize data, and that the resulting serialized output is different from the default serializer's output.",
+   "TestSerializer.test_signer_kwargs": "This test function verifies that a serializer created with specific signer keyword arguments can successfully load data serialized by it, and that the serialization output differs from a standard serializer's output.",
+   "TestSerializer.value": "This function returns a dictionary with the key \"id\" and the value 42.",
+   "coerce_str": "The `coerce_str` function checks if the `ref` argument is bytes; if it is, it encodes the string `s` to UTF-8 bytes, otherwise it returns the string `s`.",
+   "test_digests": "This function tests that the serialized data produced by the `Serializer` function using different digest methods (SHA1 and SHA512) yields specific, expected results."
+  }
+ },
+ "tests/test_itsdangerous/test_signer.py": {
+  "hash": "219c2a399adc874f14534d1311e950c1e29b2c7d05d037770701b2af258b97a2",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "TestSigner.signer": "This function acts as a factory method, taking a `signer_factory` as an argument and returning an instance created by calling that factory.",
+   "TestSigner.signer_factory": "This function returns a partial function of `Signer`, pre-configured with a specific secret key. It is used to create a signer instance.",
+   "TestSigner.test_algorithm": "This function tests the `test_algorithm` method of a signer by verifying that signing and then unsigning a value returns the original value, and checks the digest method if no algorithm is provided.",
+   "TestSigner.test_broken_signature": "This test checks that a signature is invalid when a part of the signed data is tampered with, and verifies that an attempt to unsign a broken signature raises a `BadSignature` exception with the original data.",
+   "TestSigner.test_changed_value": "This test checks that modifying the signed data by replacing a substring invalidates the signature and causes an error when attempting to unsign it.",
+   "TestSigner.test_digest_method": "This test verifies that a signer created with the MD5 digest method can successfully unsign a value that was previously signed with that method.",
+   "TestSigner.test_invalid_key_derivation": "This test checks that attempting to derive a key with an \"invalid\" key derivation method raises a `TypeError`.",
+   "TestSigner.test_invalid_separator": "This test checks that calling the signer factory with an invalid separator, specifically a hyphen \"-\", raises a `ValueError` with a message indicating that the separator cannot be used.",
+   "TestSigner.test_key_derivation": "This test verifies that a signer created with a specific key derivation function can successfully sign a value and that the resulting signature can be correctly verified by the same signer.",
+   "TestSigner.test_no_separator": "This test checks that a string signed by the signer, after replacing the separator with a wildcard, results in an invalid signature, and that attempting to unsign this modified string raises a `BadSignature` exception.",
+   "TestSigner.test_secret_keys": "This function tests the signing and validation process of a `Signer` object, ensuring that a string is correctly signed into bytes and can be successfully validated and unsigned.",
+   "TestSigner.test_signer": "This function tests the functionality of a signer by signing a string, validating the resulting signature, and then successfully unsigning it to retrieve the original string.",
+   "_ReverseAlgorithm.get_signature": "This function reverses the order of characters in the concatenated string formed by the `key` and `value`.",
+   "test_abstract_algorithm": "This function tests that the `get_signature` method of the `SigningAlgorithm` class raises a `NotImplementedError` when called with specific byte inputs."
+  }
+ },
+ "tests/test_itsdangerous/test_timed.py": {
+  "hash": "b75531b8901d48a6d7a5c4bbbb2342f02f6ef022185840121f7705c1e907979a",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "FreezeMixin.freeze": "The `freeze` method in `FreezeMixin` takes a timestamp `ts` and yields a context manager (`ft`) created by `freeze_time(ts)`, effectively freezing time for the duration of the yielded context.",
+   "FreezeMixin.ts": "This function returns a fixed `datetime` object representing June 24, 2011, at 09:05 UTC.",
+   "TestTimedSerializer.serializer_factory": "This function returns a partial function of `TimedSerializer`, pre-setting the `secret_key` to a masked value.",
+   "TestTimedSerializer.test_max_age": "This test verifies that `serializer.loads` correctly handles time-based expiration, asserting that a load attempt after the maximum age expires and that the resulting exception contains the correct signed timestamp.",
+   "TestTimedSerializer.test_return_payload": "This function tests that serializing a value with a timestamp and then deserializing it correctly returns the original value and the provided timestamp.",
+   "TestTimestampSigner.signer_factory": "This function returns a partial function that is configured to use a specific secret key when creating an instance of the `TimestampSigner`.",
+   "TestTimestampSigner.test_future_age": "This test checks that an unsigned token signed with a future timestamp will raise a `SignatureExpired` exception when attempting to unsign it with a short maximum age.",
+   "TestTimestampSigner.test_malformed_future_timestamp": "This test checks that attempting to unsign a timestamped value with a malformed future timestamp raises a `BadTimeSignature` exception.",
+   "TestTimestampSigner.test_malformed_timestamp": "This test checks that attempting to unsign a message with a malformed timestamp results in a `BadTimeSignature` exception.",
+   "TestTimestampSigner.test_max_age": "This test verifies that a signed object becomes invalid after its maximum age is exceeded, asserting that an `SignatureExpired` exception is raised when attempting to unsign it after the specified time has passed.",
+   "TestTimestampSigner.test_return_timestamp": "This test verifies that when `signer.unsign` is called with `return_timestamp=True`, it correctly returns the original value and the provided timestamp.",
+   "TestTimestampSigner.test_sig_error_date_signed": "This test checks that attempting to unsign a timestamp-signed message with a modified string results in a `BadTimeSignature` exception containing a `datetime` object.",
+   "TestTimestampSigner.test_timestamp_missing": "This test checks that attempting to unsign a timestamped value with a missing timestamp results in a `BadTimeSignature` exception containing the word \"missing\"."
+  }
+ },
+ "tests/test_itsdangerous/test_url_safe.py": {
+  "hash": "64d2afc9ab467f209549841f0d87125243d646e011c725818eda8e75ad4d830d",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "TestURLSafeSerializer.serializer_factory": "This function returns a partial application of the `URLSafeSerializer` class, pre-setting the `secret_key` to a masked value.",
+   "TestURLSafeSerializer.value": "This function retrieves the value of a parameter from a request object.",
+   "TestURLSafeTimedSerializer.serializer_factory": "This function returns a partial application of `URLSafeTimedSerializer`, pre-setting the `secret_key` to a masked value."
+  }
+ }
+}

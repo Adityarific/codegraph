@@ -1,0 +1,313 @@
+{
+ "src/dotenv/__init__.py": {
+  "hash": "6e163e88aeb0c0765a996208e9e482b820165d435d9f64d016610eb97494ed23",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "get_cli_string": "This function constructs a string suitable for running as a shell script, primarily for converting arguments into a command for a `dotenv` task. It conditionally adds options like `-q`, `-f`, and action/key/value pairs to the command list.",
+   "load_ipython_extension": "This function loads the IPython extension into the provided IPython instance."
+  }
+ },
+ "src/dotenv/__main__.py": {
+  "hash": "3744612c6ee71c8aad9491f0c1ea48a3ecdb24f371f6c7b0082446639dbc87fe",
+  "model": "gemma4:e2b",
+  "summaries": {}
+ },
+ "src/dotenv/cli.py": {
+  "hash": "cba5e82445206ce3a4d70f819e9093112ff80a5346cef3ec68a5da43fc3d5349",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "cli": "The `cli` function is used to set, get, or unset values from a .env file. It sets context object variables for the quote, export, and file paths.",
+   "enumerate_env": "This function returns the path to the `.env` file in the current working directory, returning `None` if the current working directory cannot be determined.",
+   "get": "This function retrieves a value associated with a given key from a `.env` file specified in the context object and prints the value to the console. It exits with an error if the key is not found or its value is `None`.",
+   "list_values": "The `list_values` function reads key-value pairs from a specified file and prints them to the console in a format determined by the `output_format` argument, which can be \"json\", \"export\", or \"shell\".",
+   "run": "The `run` function executes a command, loading environment variables from a specified `.env` file if it exists and overrides existing environment variables or sets new ones. It also checks if a command line is provided before executing the command.",
+   "run_command": "The `run_command` function replaces the current process with a specified command and updates the environment variables with those provided in the `env` dictionary. It handles platform-specific execution methods for both Windows and Unix-like systems.",
+   "set_value": "The `set_value` function stores a given key-value pair into an environment file, ensuring that symlinks are not followed to prevent accidental modifications. It handles potential `OSError` exceptions during file writing and exits with an error code if the operation fails.",
+   "stream_file": "The `stream_file` function opens a file specified by `path` and yields its decoded stream. It exits with an error code 2 if an `OSError` occurs while opening the file.",
+   "unset": "The `unset` function removes a specified key from an environment file, ensuring that symlinks are not followed to prevent accidental modifications. It reports success or exits with an error if the removal fails."
+  }
+ },
+ "src/dotenv/ipython.py": {
+  "hash": "74740177d3dc7425298466faed7c32dc6914a8c49d7fd5d4522358c53677b585",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "IPythonDotEnv.dotenv": "This function parses arguments from a line to locate a `.env` file and then loads the environment variables from that file.",
+   "load_ipython_extension": "This function registers the `%dotenv` magic within the IPython environment."
+  }
+ },
+ "src/dotenv/main.py": {
+  "hash": "fcb89122cd8756c43209f9052bb3c552dbe440d45493c762295c771f0d1ceaa8",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "DotEnv.__init__": "The `DotEnv.__init__` method initializes a DotEnv object by setting its configuration parameters, including the path to the .env file, an optional stream, verbosity, encoding, interpolation behavior, and override settings.",
+   "DotEnv._get_stream": "This function yields an open file stream from a specified `.env` file if it exists, or yields an existing stream, or yields an empty string buffer otherwise.",
+   "DotEnv.dict": "This function returns the environment variables parsed from the `.env` file as a dictionary. It parses the raw values and optionally interpolates variables based on the configuration.",
+   "DotEnv.get": "The `get` method retrieves a value from the loaded environment variables dictionary using the provided key. It returns the value if the key exists, otherwise it returns `None` after optionally logging a warning.",
+   "DotEnv.parse": "The `parse` method reads a stream, parses it for key-value mappings, and yields tuples of the key and its optional value.",
+   "DotEnv.set_as_environment_variables": "This function loads the key-value pairs from the current dotenv object into the system's environment variables, skipping variables that already exist in the environment unless explicitly overridden.",
+   "_discard_temp_file": "This function attempts to delete a temporary file, handling potential `OSError` exceptions by attempting to change file permissions and delete it again, logging a warning if the file cannot be removed.",
+   "_is_file_or_fifo": "This function checks if a given path exists and is either a regular file or a FIFO (named pipe).",
+   "_load_dotenv_disabled": "This function checks if dotenv loading has been explicitly disabled by examining the `PYTHON_DOTENV_DISABLED` environment variable. It returns `True` if the environment variable is set to a truthy value like \"1\", \"true\", or \"yes\".",
+   "_walk_to_root": "This function yields all directories starting from the given path up to the root directory. It first ensures the path exists and handles the case where the starting path is a file by moving to its parent directory.",
+   "dotenv_values": "The `dotenv_values` function parses a `.env` file or stream and returns its content as a dictionary. It handles cases where keys exist without values by assigning `None` to the corresponding value.",
+   "find_dotenv": "The `find_dotenv` function searches in increasingly higher folders for a specified file, defaulting to `.env`, and returns the path to the file if found. It handles expanding user home directories and has options to raise an error if the file is not located.",
+   "find_dotenv._is_debugger": "This function checks if the current process is being debugged by examining the return value of `sys.gettrace()`.",
+   "find_dotenv._is_interactive": "This function determines if the Python script is running in an interactive environment like a REPL or IPython notebook by checking for specific system attributes or the presence of a `__file__` attribute on the main module.",
+   "get_key": "This function retrieves the value associated with a specified key from a given `.env` file. It returns `None` if the key is not found or does not have a corresponding value.",
+   "load_dotenv": "This function parses a `.env` file or a provided stream and loads the variables found into the environment. It supports options for specifying the file path, stream, verbosity, overriding system variables, interpolation, and encoding.",
+   "resolve_variables": "The `resolve_variables` function processes a collection of (name, value) tuples, resolving any variable substitutions within the values, optionally overriding environment variables. It returns a dictionary mapping the original names to their resolved values.",
+   "rewrite": "The `rewrite` function reads the content of a file and writes it to a temporary file, then replaces the original file with the temporary one if successful, while attempting to preserve the original file's mode. It yields the original file handle and the temporary file handle.",
+   "set_key": "The `set_key` function adds or updates a key-value pair in a specified `.env` file. It handles quoting, exporting, and file operations, creating the file if it does not exist.",
+   "unset_key": "The `unset_key` function removes a specified key from a given `.env` file. It fails if the `.env` file does not exist or if the key to be unset is not found in the file.",
+   "with_warn_for_invalid_lines": "This function iterates over an iterator of `Binding` objects and logs a warning whenever a mapping has an error, yielding the mapping regardless."
+  }
+ },
+ "src/dotenv/parser.py": {
+  "hash": "75f68bfa9e63b6f504b7d23a605b66edbb578d5e3e7ba797ab78ffcbc0eb44ae",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "Position.__init__": "The `Position.__init__` method initializes a `Position` object by setting its `chars` and `line` attributes.",
+   "Position.advance": "The `advance` method updates the internal character count and line count of the `Position` object based on the length of the input string and the number of newline characters found within it.",
+   "Position.set": "The `set` method updates the current `Position` object's `chars` and `line` attributes with the values from another `Position` object.",
+   "Position.start": "The `start` method of the `Position` class initializes a new position with zero characters and a line number of one.",
+   "Reader.__init__": "The `Reader.__init__` method initializes a reader by reading content from an input stream, removing the Byte Order Mark (BOM), and setting initial position and mark markers.",
+   "Reader.get_marked": "This function extracts a marked section of a string, defined by start and end character positions and a line number, and returns it as an `Original` object.",
+   "Reader.has_next": "This function checks if there are any more characters remaining in the string based on the current position.",
+   "Reader.peek": "The `peek` method retrieves a substring from the current position in the string, returning a slice of the string of a specified length.",
+   "Reader.read": "The `read` method extracts a specified number of characters from the current position in a string and advances the position pointer. It raises an error if there are not enough characters remaining to satisfy the requested count.",
+   "Reader.read_regex": "This function attempts to match a given regular expression against a portion of the string and returns the captured groups if a match is found. It raises an error if the pattern is not found.",
+   "Reader.set_mark": "This function sets a mark at the current position using the `self.mark.set()` method.",
+   "decode_escapes": "The `decode_escapes` function uses a regular expression to find all matches in a string and decodes any escaped sequences within those matches using the \"unicode-escape\" codec.",
+   "decode_escapes.decode_match": "This function decodes a string match by interpreting it as a \"unicode-escape\" sequence. It takes a `Match` object and returns the decoded string.",
+   "make_regex": "This function compiles a regular expression pattern from a given string, optionally including extra flags.",
+   "parse_binding": "The `parse_binding` function reads and parses a line from a reader to extract a key and an optional value, handling various whitespace and comment scenarios. It returns a `Binding` object indicating success or failure.",
+   "parse_key": "The `parse_key` function reads a key from a reader, handling cases where the key is preceded by a '#' (returning None), a single quote (reading a single-quoted key), or no special character (reading an unquoted key).",
+   "parse_stream": "The `parse_stream` function reads from an input stream, uses a `Reader` to process it, and yields parsed bindings from the stream.",
+   "parse_unquoted_value": "This function reads a part from a reader using a regular expression and then removes any trailing comments starting with a space and a hash symbol, finally stripping any trailing whitespace.",
+   "parse_value": "The `parse_value` function reads a value from a reader, attempting to parse it as a single-quoted string, a double-quoted string, or returning an empty string for whitespace characters, otherwise parsing it as an unquoted value."
+  }
+ },
+ "src/dotenv/variables.py": {
+  "hash": "083d2a5cebefa41deae51a4140c0fda97eaf1d7ed2c96f92ba2c063054a5b74f",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "Atom.__ne__": "This method implements the inequality check for the `Atom` class by first checking for equality and then returning the negation of the equality result.",
+   "Atom.resolve": "The `resolve` method in the `Atom` class takes a mapping of environment variables and resolves them to return a string.",
+   "Literal.__eq__": "This method defines equality for objects of the `Literal` class, comparing their `value` attribute to the `value` attribute of another object of the same class.",
+   "Literal.__hash__": "This method calculates a hash value for the `Literal` object based on its class and its value.",
+   "Literal.__init__": "The `Literal.__init__` method initializes a new instance of the `Literal` class by setting its `value` attribute to the provided string.",
+   "Literal.__repr__": "This method returns a string representation of the `Literal` object, showing its value in the format \"Literal(value=<value>)\".",
+   "Literal.resolve": "The `resolve` method in the `Literal` class returns the stored value.",
+   "Variable.__eq__": "This method defines equality for `Variable` objects, comparing them based on their `name` and `default` attributes.",
+   "Variable.__hash__": "This method calculates a hash value for an object by combining the hash of its class, its name, and its default value.",
+   "Variable.__init__": "This function initializes a `Variable` object by setting its `name` and an optional `default` value.",
+   "Variable.__repr__": "This method returns a string representation of the `Variable` object, showing its name and default value.",
+   "Variable.resolve": "The `resolve` method retrieves a value from an environment mapping using the variable's name, falling back to a default value if the variable is not found or if the retrieved value is `None`. It ensures that if the resolved value is `None`, an empty string is returned.",
+   "parse_variables": "This function parses a string containing environment variable definitions, yielding `Literal` and `Variable` atoms for each part of the string."
+  }
+ },
+ "src/dotenv/version.py": {
+  "hash": "5c1287f04d4b983c6fd3a537f72a8c05b5d96a93844458080840d866cfe446ca",
+  "model": "gemma4:e2b",
+  "summaries": {}
+ },
+ "tests/__init__.py": {
+  "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "model": "gemma4:e2b",
+  "summaries": {}
+ },
+ "tests/conftest.py": {
+  "hash": "1cc31c9f8e8b5e076780d7469c8f35ff8088e37a25be0bc7e07b68e593beb443",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "cli": "The `cli` function sets up and yields a `CliRunner` instance, utilizing an isolated filesystem for testing.",
+   "dotenv_path": "This function creates and yields a path to a `.env` file within a temporary directory."
+  }
+ },
+ "tests/test_cli.py": {
+  "hash": "0062597d337b332af0eef02812a5395c6d63626b796e6edbcf3d6270cd6d844b",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "make_command": "This function creates a command file in the specified directory with the given name, which either writes a Windows batch file or a shell script to print a specified output.",
+   "test_file_option_expands_user": "This function tests the behavior of `run_dotenv` when it expands the tilde (`~`) in a file path and sets environment variables, verifying the output and file content.",
+   "test_get_default_path": "This function tests the `run_dotenv` function by creating a `.env` file with a variable and then verifying that the function correctly retrieves the value of that variable.",
+   "test_get_empty_string_value": "This function tests that an empty string value in a .env file is not incorrectly treated as missing by the CLI tool. It verifies that invoking the 'get' command with an empty value returns an exit code of 0 and an empty output.",
+   "test_get_existing_value": "This function tests that the CLI correctly retrieves an existing value from a file specified by `--file` and a key provided as an argument. It asserts that the output matches the expected value.",
+   "test_get_non_existent_file": "This function tests the behavior of the CLI when attempting to get a file that does not exist, asserting that it returns an exit code of 2 and an error message in the output.",
+   "test_get_non_existent_value": "This function tests that invoking the CLI with a non-existent value returns an exit code of 1 and an empty output.",
+   "test_get_not_a_file": "This function tests the behavior of the CLI when attempting to get a file named \"a\" from the current directory, expecting an exit code of 2 and an error message related to opening the environment file.",
+   "test_get_value_without_equals": "This function tests that invoking the CLI with a file containing the value \"a\" and requesting that value without an equals sign results in an exit code of 1 and an empty output.",
+   "test_list": "The `test_list` function tests a command-line interface by writing content to a `.env` file and then invoking a CLI command to list the contents, asserting that the exit code and output match the expected values.",
+   "test_list_no_file": "This function tests that invoking the `list_values` command with no arguments results in an exit code of 1 and an empty output.",
+   "test_list_non_existent_file": "This function tests that invoking the CLI with a non-existent file results in an exit code of 2 and an error message indicating an issue opening the environment file.",
+   "test_list_not_a_file": "This function tests that invoking the CLI with a non-existent file path results in an exit code of 2 and an error message indicating an issue opening the environment file.",
+   "test_run": "The `test_run` function sets an environment variable in a temporary directory and then runs a command to print the value of that variable, asserting that the output is \"x\\n\".",
+   "test_run_interpolation_respects_override": "This function tests that the `run_dotenv` function correctly respects an override for an environment variable when processing a `.env` file. It sets a base environment variable and checks if a derived variable is correctly set based on the override.",
+   "test_run_python_uses_path_on_windows": "This function tests that when running `dotenv run python` on Windows, the system uses the first `python` found in the `PATH` environment variable, specifically by checking if a fake executable prints \"x\" instead of the real interpreter printing \"y\".",
+   "test_run_with_command_flags": "This function tests that command flags passed after `dotenv run` are not interpreted, ensuring that flags like `--help` are passed directly to the underlying execution command.",
+   "test_run_with_dotenv_and_command_flags": "This function tests that environment variables loaded via a `.env` file take precedence over command-line flags when running a process. It verifies that the output includes \"dotenv, version\".",
+   "test_run_with_env_missing_and_invalid_cmd": "This function tests that when an environment file is missing, the program correctly reports an error related to an invalid command, specifically checking for an error message indicating an invalid value for the '-f' flag.",
+   "test_run_with_existing_variable": "This function tests running a command with an existing environment variable by setting a new variable and then verifying the output.",
+   "test_run_with_existing_variable_not_overridden": "This function tests running a command with an existing environment variable not overridden, specifically checking if the environment variable 'A' is correctly printed as 'C'.",
+   "test_run_with_invalid_cmd": "This function tests the behavior of running a command with an invalid executable name, asserting that an error message indicating the command was not found is present in the standard error.",
+   "test_run_with_none_value": "This function tests the execution of a command that runs `printenv A` within a temporary directory containing a `.env` file, verifying that the output is \"x\\n\".",
+   "test_run_with_other_env": "This function tests running a command with a specific environment variable file by writing a test file and then executing a command to print the variable's value.",
+   "test_run_with_path_from_env_file": "This function tests that a command is correctly found in the `PATH` environment variable set by a `.env` file. It sets up directories for two commands and modifies the `PATH` to include the directory of one of the commands before running a test command.",
+   "test_run_with_version": "This function tests the execution of a command with the `--version` flag in a temporary directory and asserts that the standard output contains the version string.",
+   "test_run_without_cmd": "This function tests the execution of a process without providing a command-line argument, asserting that an error message related to an invalid value for the '-f' option is present in the standard error.",
+   "test_set_export": "This function tests the `test_set_export` command-line interface by invoking it with specific arguments and asserting that the output and exit code match the expected values, while also verifying the content read from the dotenv file.",
+   "test_set_missing_directory": "This function tests that the CLI correctly reports an error when attempting to set a variable in an environment file that points to a non-existent directory.",
+   "test_set_no_file": "This function tests the command-line interface by invoking the `set` command with a missing file argument and asserts that the exit code is 2 and the output contains a \"Missing argument\" message.",
+   "test_set_non_existent_file": "This function tests that invoking the `set_value` command with non-existent files results in an exit code of 1 and no output.",
+   "test_set_quote_options": "This function tests the `cli.invoke` method to verify that setting quote options via the command line correctly outputs the expected format and that the dotenv file content remains unchanged.",
+   "test_unset_existing_value": "This function tests that the CLI successfully removes an existing key-value pair from a .env file. It verifies that the operation returns an exit code of 0 and the output message confirms the removal, leaving the key empty in the file.",
+   "test_unset_non_existent_value": "This function tests that invoking the CLI with the \"unset\" command for a non-existent value results in an exit code of 1 and no output, and verifies that the dotenv file remains empty.",
+   "test_unset_read_only_directory": "This function tests that attempting to unset a variable in a read-only directory results in a permission denied error. It verifies that the original content of the .env file is preserved after the failed operation."
+  }
+ },
+ "tests/test_fifo_dotenv.py": {
+  "hash": "b69ecca75f9eb3969aa2cc2d49f66006cccae02da472805a3b3ad4c9fca8f8de",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "test_load_dotenv_from_fifo": "This function tests loading environment variables from a file created via a named pipe (FIFO). It creates a FIFO, starts a thread to write a secret environment variable to it, and then verifies that `load_dotenv` successfully reads and sets the environment variable.",
+   "test_load_dotenv_from_fifo.writer": "This function opens a file specified by the `fifo` variable in write mode and writes the line \"MY_PASSWORD=pipe-secret\\n\" to it."
+  }
+ },
+ "tests/test_ipython.py": {
+  "hash": "aaa10084bffa00032ff6fe9f61c4a1975c77d4f102b4c1e18b6eea0433d93933",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "test_ipython_existing_variable_no_override": "This function tests that setting an environment variable directly in `os.environ` persists even after using IPython magic commands to load and execute a `.env` file.",
+   "test_ipython_existing_variable_override": "This function tests that loading a `.env` file via IPython's magic commands correctly overrides existing environment variables.",
+   "test_ipython_new_variable": "This function tests that loading the `dotenv` extension in an IPython shell correctly sets environment variables from a `.env` file.",
+   "test_ipython_path_expands_user": "This function tests that the `dotenv` extension is correctly loaded and that environment variables are set as expected when using `IPython.terminal.embed`."
+  }
+ },
+ "tests/test_is_interactive.py": {
+  "hash": "2d4a6a5a4501bbd6c2860b39abeb9d5201a2de3d110347f74236098aa72f2a18",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "TestIsInteractive._create_dotenv_file": "This function creates a temporary `.env` file within a given temporary path, writing the content \"TEST=value\" into it.",
+   "TestIsInteractive._mock_main_import": "This function mocks the `__import__` built-in function to substitute the import of the `__main__` module with a provided mock module.",
+   "TestIsInteractive._mock_main_import.mock_import": "This function mocks the import mechanism, returning a `mock_main_module` when the imported name is \"__main__\". Otherwise, it calls the original import function.",
+   "TestIsInteractive._mock_main_import_error": "This function mocks the `__import__` built-in function to raise a `ModuleNotFoundError` when attempting to import the `__main__` module.",
+   "TestIsInteractive._mock_main_import_error.mock_import": "This function mocks the import mechanism by raising a `ModuleNotFoundError` when attempting to import the `__main__` module. Otherwise, it delegates the import to the original import function.",
+   "TestIsInteractive._remove_ps_attributes": "This function removes the `ps1` and `ps2` attributes from the `sys` module if they exist, using a provided monkeypatch object.",
+   "TestIsInteractive._setup_subdir_and_chdir": "This function creates a subdirectory named \"subdir\" within a given temporary path and changes the current working directory to that new subdirectory.",
+   "TestIsInteractive.test_is_interactive_main_module_not_found": "This test verifies that the `_is_interactive` function returns `False` when importing the `__main__` module fails, ensuring that `find_dotenv` returns an empty string in such a scenario.",
+   "TestIsInteractive.test_is_interactive_main_module_with_file_attribute_none": "This function tests the `_is_interactive` logic when the `__main__` module has its `__file__` attribute set to `None`, ensuring that `find_dotenv` does not search from the current working directory under these conditions.",
+   "TestIsInteractive.test_is_interactive_main_with_file": "This test verifies that the `_is_interactive` function returns `False` when the `__main__` module has a `__file__` attribute, ensuring that `find_dotenv` returns an empty string in such a scenario.",
+   "TestIsInteractive.test_is_interactive_main_without_file": "This test verifies that the `_is_interactive` function correctly returns `True` when the `__main__` module lacks a `__file__` attribute, ensuring that `find_dotenv` searches from the current working directory.",
+   "TestIsInteractive.test_is_interactive_no_ps_attributes_and_normal_execution": "This test verifies that the `find_dotenv` function returns an empty string when executed in a normal script execution scenario without process attributes, ensuring `_is_interactive` returns `False`.",
+   "TestIsInteractive.test_is_interactive_precedence_ps1_over_main": "This test verifies that the `ps1` attribute takes precedence over checking the `__main__` module when determining interactivity. It sets a `ps1` attribute and mocks the `__main__` module to ensure the function correctly returns `True`.",
+   "TestIsInteractive.test_is_interactive_ps1_and_ps2_both_exist": "This function tests that the `_is_interactive` method returns `True` when both `ps1` and `ps2` attributes are set in the `sys` module.",
+   "TestIsInteractive.test_is_interactive_with_ps1": "This test verifies that the `_is_interactive` function correctly returns `True` when the `sys.ps1` environment variable is set, and subsequently checks that `find_dotenv` searches from the current working directory in this interactive scenario.",
+   "TestIsInteractive.test_is_interactive_with_ps2": "This test verifies that the `_is_interactive` function correctly returns `True` when `sys.ps2` is mocked to exist, ensuring that `find_dotenv` searches from the current working directory in this scenario.",
+   "TestIsInteractive.test_is_interactive_with_usecwd_override": "This test verifies that setting `usecwd=True` correctly overrides the default `_is_interactive` behavior when finding a `.env` file. It mocks the main module to simulate a non-interactive environment and asserts that `find_dotenv` successfully locates the dotenv file path."
+  }
+ },
+ "tests/test_lib.py": {
+  "hash": "f75073c7317f7cda985b94531774578056519bf8dcb91aa7f3c60a7cf8872199",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "check_process": "The `check_process` function verifies that a subprocess completed with the expected exit code and optionally checks if the standard output matches the expected output.",
+   "run_dotenv": "This function executes the `dotenv` command-line tool as a subprocess with specified arguments, working in a given current working directory and environment."
+  }
+ },
+ "tests/test_main.py": {
+  "hash": "3b2f4bf1ca0d0a87bfac8c14c7236b42b39f444dcc148f751ef7b3f65c89342a",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "prepare_file_hierarchy": "This function creates a specific nested directory structure starting from the given path, including a `.env` file in the deepest directory, and returns the path to the final leaf directory.",
+   "test_dotenv_path_expands_user": "This function tests that expanding the user home directory in a path, specifically for a `.env` file, correctly resolves to the created temporary home directory.",
+   "test_dotenv_path_keeps_type": "This function tests that the `dotenv_path` attribute of a `DotEnv` instance correctly formats a path string using the provided temporary directory path and maintains the expected type.",
+   "test_dotenv_values_empty_value_with_inline_comment": "This function tests the `dotenv.dotenv_values` function by checking if it correctly parses a string containing an empty value with an inline comment against an expected result.",
+   "test_dotenv_values_file": "This function tests that the `dotenv.dotenv_values` function correctly parses a file containing key-value pairs, asserting that it returns the expected dictionary.",
+   "test_dotenv_values_file_stream": "This function tests that `dotenv.dotenv_values` correctly parses a string written to a file stream, asserting that the resulting dictionary matches the expected values.",
+   "test_dotenv_values_string_io": "This function tests the `dotenv.dotenv_values` function by mocking environment variables and reading values from a string stream. It asserts that the returned dictionary matches the expected result.",
+   "test_empty_dotenv_dict_is_cached": "This function tests that an empty `.env` file results in an empty dictionary when calling the `dict()` method on a `DotEnv` object, and verifies that the parsing method is called once.",
+   "test_find_dotenv_expands_user": "This test function verifies that `dotenv.find_dotenv` correctly finds the `.env` file when the environment variables `HOME` and `USERPROFILE` are set to a temporary directory path.",
+   "test_find_dotenv_found": "This function tests that `dotenv.find_dotenv` correctly finds a `.env` file when called with `usecwd=True` by asserting that the returned path matches the path of the created `.env` file.",
+   "test_find_dotenv_no_file_no_raise": "This test function checks that `dotenv.find_dotenv` returns an empty string when no `.env` file is found in the current directory.",
+   "test_find_dotenv_no_file_raise": "This test function checks that calling `dotenv.find_dotenv` with `raise_error_if_not_found=True` raises an `IOError` when no .env file is found in the current directory.",
+   "test_get_key_encoding": "This function tests that `dotenv.get_key` correctly decodes a key with an accented character from a file written with the \"latin-1\" encoding.",
+   "test_get_key_no_file": "This test function verifies that `dotenv.get_key` returns `None` when a configuration file is not found and asserts that appropriate logging messages are emitted.",
+   "test_get_key_none": "This function tests that `dotenv.get_key` returns `None` when a key is not found in the specified dotenv file.",
+   "test_get_key_not_found": "This function tests that `dotenv.get_key` returns `None` when a specified key is not found in the given dotenv file path, and verifies that a warning message is logged.",
+   "test_get_key_ok": "This function tests that `dotenv.get_key` correctly retrieves a value from a file, asserting that it returns \"bar\" when looking for the key \"foo\".",
+   "test_load_dotenv_disabled": "This function tests that `dotenv.load_dotenv` returns `False` when the `PYTHON_DOTENV_DISABLED` environment variable is set, and verifies that the environment variable remains set after the operation.",
+   "test_load_dotenv_disabled_notification": "This function tests that `dotenv.load_dotenv` returns `False` when the `PYTHON_DOTENV_DISABLED` environment variable is set, and verifies that the logger is called with a specific message indicating that dotenv loading is disabled.",
+   "test_load_dotenv_doesnt_disable_itself": "This function tests that loading a `.env` file does not disable the dotenv functionality itself, asserting that the environment variable is correctly set after loading.",
+   "test_load_dotenv_enabled": "This function tests that `dotenv.load_dotenv` correctly loads environment variables from a file when the `PYTHON_DOTENV_DISABLED` environment variable is set. It asserts that the returned result is `True` and that the environment variables are correctly updated.",
+   "test_load_dotenv_enabled_no_notification": "This function tests that `dotenv.load_dotenv` returns `True` when the `PYTHON_DOTENV_DISABLED` environment variable is set, and verifies that the logger's debug method is not called.",
+   "test_load_dotenv_existing_file": "This function tests that `dotenv.load_dotenv` correctly loads environment variables from an existing file and updates the environment accordingly.",
+   "test_load_dotenv_existing_variable_no_override": "This function tests that `dotenv.load_dotenv` returns `True` when loading a `.env` file containing an existing variable, and verifies that the environment variable is not overridden.",
+   "test_load_dotenv_existing_variable_override": "This function tests that `dotenv.load_dotenv` correctly loads environment variables from a specified file and overrides existing variables. It asserts that the environment variable 'a' is set to 'b' after loading the file.",
+   "test_load_dotenv_expands_user": "This function tests that `dotenv.load_dotenv` correctly loads environment variables from a `.env` file and that setting environment variables like `HOME` and `USERPROFILE` via `monkeypatch` is respected.",
+   "test_load_dotenv_file_stream": "This function tests that `dotenv.load_dotenv` correctly loads environment variables from a file stream, asserting that the environment variable 'a' is set to 'b'.",
+   "test_load_dotenv_in_current_dir": "This function tests that `dotenv.load_dotenv()` correctly loads environment variables from a `.env` file in the current directory when executed in a Python script.",
+   "test_load_dotenv_no_file_verbose": "This function tests that `dotenv.load_dotenv` returns `False` when attempting to load a `.env` file that does not exist, and verifies that the appropriate logging message is emitted.",
+   "test_load_dotenv_redefine_var_used_in_file_no_override": "This function tests that loading a `.env` file with a specific content correctly redefines a variable and updates the environment variables.",
+   "test_load_dotenv_redefine_var_used_in_file_with_override": "This function tests that `dotenv.load_dotenv` correctly loads environment variables from a file, overriding existing variables, and asserts the resulting environment variables.",
+   "test_load_dotenv_string_io_utf_8": "This function tests that `dotenv.load_dotenv` correctly loads environment variables from a string stream encoded in UTF-8, verifying that the environment variable 'a' is set to '\u00e0'.",
+   "test_rewrite_closes_file_handle_on_lstat_failure": "This test verifies that the file handle is closed even when an `lstat` failure occurs during the process of opening a file in the `dotenv` library.",
+   "test_rewrite_closes_file_handle_on_lstat_failure.tracking_open": "This function wraps the `real_open` function to track opened file handles by appending the returned handle to a list named `opened_handles` before returning it.",
+   "test_rewrite_read_only_file_leaves_no_temp_file": "This function tests that rewriting a read-only file does not leave behind any temporary files. It mocks file replacement and unlinking operations to ensure a `PermissionError` is raised when attempting to modify the file.",
+   "test_rewrite_read_only_file_leaves_no_temp_file.replace": "This function replaces the content of a source file with a destination file, raising a `PermissionError` if the destination file is read-only.",
+   "test_rewrite_read_only_file_leaves_no_temp_file.unlink": "This function attempts to delete a file, raising a `PermissionError` if the file is in a read-only state. Otherwise, it performs a real file unlink operation.",
+   "test_rewrite_reports_original_error_when_cleanup_fails": "This test verifies that when cleanup fails during a `dotenv.set_key` operation, the function correctly raises the original error from the replacement operation and logs a message about the failed cleanup.",
+   "test_set_key": "This function tests the `dotenv.set_key` function by writing initial content to a file, mocking a logger warning, and asserting that the returned result and the file's content after the operation match the expected values.",
+   "test_set_key_encoding": "This function tests the `dotenv.set_key` method by verifying that it correctly sets a key-value pair with a specific encoding, and that reading the file with that encoding yields the expected result.",
+   "test_set_key_follow_symlinks": "This function tests that `dotenv.set_key` correctly reads and modifies a file when `follow_symlinks=True`, ensuring that the content of the target file is updated through the symlink.",
+   "test_set_key_missing_directory": "This function tests that calling `dotenv.set_key` raises a `FileNotFoundError` when the directory for the .env file does not exist.",
+   "test_set_key_no_file": "This function tests that `dotenv.set_key` correctly sets a key-value pair in a temporary directory, even when no file exists initially. It asserts that the returned result is correct and that the file is created.",
+   "test_set_key_permission_error": "This function tests that attempting to set a key in a `.env` file raises a `PermissionError` by temporarily setting restrictive file permissions on the file.",
+   "test_set_key_permission_error_leaves_no_temp_file": "This function tests that attempting to set a key in a `.env` file with restricted permissions raises a `PermissionError` and ensures no temporary files are left behind.",
+   "test_set_key_preserves_file_mode": "This function tests that setting a key in a file using `dotenv.set_key` preserves the original file mode. It writes content to a file, sets its permissions, modifies the file content, and asserts that the file mode remains unchanged.",
+   "test_set_key_read_only_directory": "This function tests that attempting to write to a file within a directory set to read-only permissions raises a `PermissionError`.",
+   "test_set_key_round_trips": "This function tests that setting and retrieving keys in a dotenv file works correctly, ensuring that a value assigned to key \"a\" is retrieved as expected, and another key \"b\" retains its assigned value.",
+   "test_set_key_symlink_to_existing_file": "This function tests that setting a key in a symlink to an existing file does not modify the target file, and verifies the symlink's properties.",
+   "test_set_key_symlink_to_missing_file": "This function tests that setting a key in a symlink to a missing file results in the symlink not being a symlink and its content being set correctly.",
+   "test_unset_encoding": "This function tests the `unset_key` functionality of the `dotenv` library by attempting to unset a key with a specific encoding and verifying the result and the file content.",
+   "test_unset_key_follow_symlinks": "This function tests that `dotenv.unset_key` correctly unsets a key from a file referenced by a symbolic link, even when `follow_symlinks` is set to `True`, resulting in the target file being emptied.",
+   "test_unset_key_symlink_to_existing_file": "This function tests that unsetting a key from a symlink to an existing file does not affect the target file's content, and that the symlink is removed and empty afterward.",
+   "test_unset_key_symlink_to_missing_file": "This function tests that `dotenv.unset_key` correctly handles an environment file that is a symbolic link pointing to a missing file, asserting the returned result and the symlink status.",
+   "test_unset_no_value": "This function tests the `dotenv.unset_key` function by attempting to unset a key in a file and asserts that it returns `(True, \"foo\")` and that the file content is empty.",
+   "test_unset_non_existent_file": "This function tests that `dotenv.unset_key` correctly returns `(None, \"foo\")` when attempting to unset a key from a non-existent file, and verifies that a warning message is logged.",
+   "test_unset_with_value": "This function tests the `dotenv.unset_key` function by writing content to a file, unsetting a key, and asserting the returned result and the updated file content.",
+   "windows_read_only_semantics": "This function checks if a file path exists and if it lacks the owner-write permission bit on Windows, indicating it is read-only and cannot be replaced or deleted."
+  }
+ },
+ "tests/test_parser.py": {
+  "hash": "570e2ed889602896f817f59de8b8920df61a4ad39dcab49a30dc182acf9f05ce",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "test_parse_stream": "This function tests the `parse_stream` function by feeding it a string input and asserting that the resulting list of parsed items matches the expected output."
+  }
+ },
+ "tests/test_utils.py": {
+  "hash": "82e06b9819adbc846b84717f9cc47ffff2dc99c77ebb0a22d93026326eac78a3",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "test_to_cli_string": "This function tests the behavior of a function `c` which appears to construct command-line strings for a \"dotenv\" utility. It verifies various combinations of actions, keys, and values to ensure correct command-line formatting."
+  }
+ },
+ "tests/test_variables.py": {
+  "hash": "facea37ceaca30b761c2128fa754ec32c1e50333f2ac1776f7f8063018aaa6fc",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "test_parse_variables": "This function tests the `parse_variables` function by comparing its output against an expected list of variables."
+  }
+ },
+ "tests/test_zip_imports.py": {
+  "hash": "9224bd859309409c62848bac6564eec0793aa6dffa091c9965ec6c4644a8ef04",
+  "model": "gemma4:e2b",
+  "summaries": {
+   "FileToAdd.__init__": "The `FileToAdd.__init__` method initializes a `FileToAdd` object by storing the provided `content` and `path` as instance attributes.",
+   "setup_zipfile": "This function creates a zip file from a list of files, adding an `__init__.py` file for each directory found in the file paths.",
+   "test_load_dotenv_gracefully_handles_zip_imports_when_no_env_file": "This function tests that `load_dotenv()` can be imported successfully from a zip file even when no `.env` file is present. It achieves this by temporarily adding the zip file's path to `sys.path` and importing the module.",
+   "test_load_dotenv_outside_zip_file_when_called_in_zipfile": "This function tests that `load_dotenv()` is called when a script is executed from within a zip file, even when the `.env` file is created outside the zip. It verifies that environment variables are correctly loaded and accessed.",
+   "walk_to_root": "This function yields the current directory path in a loop until it reaches the root directory, effectively walking up the directory tree from the given path."
+  }
+ }
+}

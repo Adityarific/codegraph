@@ -261,7 +261,7 @@ def main() -> None:
                         load_repo_list())
         app = create_app(ask, repos, fixer=fixer, fix_repo=fix_repo,
                          target_repo=settings.target_repo, info=info)
-        uvicorn.run(app, host="127.0.0.1", port=8000)
+        uvicorn.run(app, host=settings.api_host, port=8000)
 
 
 if __name__ == "__main__":
