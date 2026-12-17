@@ -93,6 +93,7 @@ Neo4j browser: http://localhost:7474 · Qdrant dashboard: http://localhost:6333/
   correct on 20/40, against 10/40 for vector search plus graph and 4/40 for plain RAG.
 - Security guards, token check and prompt-injection results: [docs/security.md](docs/security.md)
 - Live deployment (Oracle Cloud): [docs/deploy.md](docs/deploy.md)
+- Progress report (5 pages, PDF): [docs/CodeGraph-progress-report.pdf](docs/CodeGraph-progress-report.pdf)
 
 ## Layout
 
