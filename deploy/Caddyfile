@@ -1,0 +1,5 @@
+# HTTPS in front of the chat screen. PUBLIC_HOST is e.g. 129-146-1-2.sslip.io (free name
+# for the server's IP); Caddy gets a Let's Encrypt certificate for it by itself.
+{$PUBLIC_HOST} {
+	reverse_proxy ui:8501
+}

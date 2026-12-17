@@ -73,3 +73,4 @@ Full plan: docs/PLAN.md. Progress log: docs/PROGRESS.md.
 
 ## Current status
 Phase: 7 (Security and deployment). Phases 2 to 6 done.
+- 2026-12-17: live deployment on the Oracle Cloud Always Free ARM VM; the project goes to a public GitHub repository (history scanned for secrets first).

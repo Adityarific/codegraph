@@ -21,7 +21,7 @@ Needs Docker with about 10 GB of memory for the containers (the 7B model needs a
 and about 10 GB of disk. No GitHub token is needed just to ask questions.
 
 ```bash
-git clone <this repository> codegraph && cd codegraph
+git clone https://github.com/Adityarific/codegraph.git && cd codegraph
 cp .env.example .env        # set NEO4J_PASSWORD (8+ characters); the rest can stay empty
 docker compose up -d        # first run: pulls the models (~5 GB) and loads the graph
 ```
@@ -92,6 +92,7 @@ Neo4j browser: http://localhost:7474 · Qdrant dashboard: http://localhost:6333/
 - Evaluation on 40 questions: [docs/evaluation.md](docs/evaluation.md). The agent is fully
   correct on 20/40, against 10/40 for vector search plus graph and 4/40 for plain RAG.
 - Security guards, token check and prompt-injection results: [docs/security.md](docs/security.md)
+- Live deployment (Oracle Cloud): [docs/deploy.md](docs/deploy.md)
 
 ## Layout
 

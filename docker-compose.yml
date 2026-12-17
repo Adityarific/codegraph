@@ -8,6 +8,7 @@
 #                      seed/), embeddings. Skips the loading when it is already done.
 #   api                backend, http://localhost:8000
 #   ui                 chat screen, http://localhost:8501
+#   caddy              profile "public": HTTPS for the chat screen at PUBLIC_HOST (server)
 #
 # Fixing (write tools and the Docker test sandbox) is off inside compose: the api gets no
 # write token. Run the fixer from a checkout instead (README).
@@ -111,7 +112,23 @@ services:
     depends_on:
       - api
 
+  caddy:
+    image: caddy:2.10
+    profiles: ["public"]
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:-localhost}   # set in .env on the server
+    ports:
+      - "80:80"      # the only ports open to the internet
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    restart: unless-stopped
+    depends_on:
+      - ui
+
 volumes:
+  caddy_data:
   neo4j_data:
   qdrant_data:
   ollama_models:
