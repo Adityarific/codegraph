@@ -30,7 +30,7 @@ from fastapi import FastAPI, HTTPException, Query
 from langchain_core.messages import AIMessage, AnyMessage, ToolMessage
 from pydantic import BaseModel, ConfigDict, Field
 
-from src.masking import mask_secrets
+from src.masking import mask_logging, mask_secrets
 
 MAX_QUESTION = 1000  # characters
 MAX_TASK = 2000  # characters
@@ -248,6 +248,7 @@ def main() -> None:
     from src.mcp_servers.codegraph.queries import connect
 
     logging.basicConfig(level=logging.INFO)
+    mask_logging()  # every log line is masked for secrets
     repos = [entry["name"] for entry in load_repo_list()]
     settings = load_settings()
     fixer, fix_repo = None, ""

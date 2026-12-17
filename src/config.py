@@ -1,6 +1,7 @@
 """Read settings from environment variables. This is the only place that reads them.
 
-Secrets are kept out of repr() so printing or logging the settings never shows them.
+Secrets are kept out of repr() so printing or logging the settings never shows them, and
+their values are handed to src/masking.py so they are masked in model input and logs.
 """
 
 import os
@@ -9,6 +10,10 @@ from dataclasses import dataclass, field
 
 from dotenv import load_dotenv
 
+from src.masking import remember_secret
+
+SECRETS = ["NEO4J_PASSWORD", "LLM_API_KEY", "GITHUB_TOKEN", "GITHUB_WRITE_TOKEN",
+           "APPROVAL_SECRET", "LANGSMITH_API_KEY"]  # masked wherever they appear
 REQUIRED = ["NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD", "QDRANT_URL"]
 
 
@@ -53,6 +58,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         load_dotenv()
         env = os.environ
     _check_required(env)
+    for name in SECRETS:
+        remember_secret(_read(env, name))
     return Settings(
         neo4j_uri=_read(env, "NEO4J_URI"),
         neo4j_user=_read(env, "NEO4J_USER"),

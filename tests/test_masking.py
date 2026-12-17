@@ -82,3 +82,65 @@ def test_approval_records_are_masked():
     masked = mask_secrets(f"create_branch(approval={token!r}, branch='codegraph/fix-a')")
     assert token not in masked
     assert MASK in masked and "codegraph/fix-a" in masked
+
+
+# --- Phase 7: the real secret values from .env, and every log line ---
+
+import logging  # noqa: E402
+
+from src import masking  # noqa: E402
+from src.config import load_settings  # noqa: E402
+
+
+@pytest.fixture
+def forget_secrets():
+    yield
+    masking.KNOWN_SECRETS.clear()
+
+
+def env_with(**extra):
+    return {"NEO4J_URI": "bolt://x", "NEO4J_USER": "neo4j", "QDRANT_URL": "http://q",
+            "NEO4J_PASSWORD": "plain-words-pass", **extra}
+
+
+def test_loading_settings_remembers_the_secret_values(forget_secrets):
+    load_settings(env_with(APPROVAL_SECRET="0f" * 32))
+    text = f"password is plain-words-pass and secret {'0f' * 32}"
+    masked = mask_secrets(text)
+    assert "plain-words-pass" not in masked
+    assert "0f" * 32 not in masked
+    assert masked.count(MASK) == 2
+
+
+def test_short_or_empty_values_are_not_remembered(forget_secrets):
+    load_settings(env_with(NEO4J_PASSWORD="abc", LLM_API_KEY=""))
+    assert mask_secrets("abc and def") == "abc and def"
+
+
+def test_non_secret_settings_are_not_masked(forget_secrets):
+    load_settings(env_with(TARGET_REPO="someone/python-dotenv"))
+    assert mask_secrets("someone/python-dotenv") == "someone/python-dotenv"
+
+
+def test_log_lines_are_masked(forget_secrets, caplog):
+    masking.remember_secret("plain-words-pass")
+    log = logging.getLogger("codegraph.test")
+    log.addFilter(masking.MaskingFilter())
+    with caplog.at_level(logging.INFO):
+        log.info("connecting with %s and ghp_%s", "plain-words-pass", "a" * 36)
+    assert "plain-words-pass" not in caplog.text
+    assert "ghp_" + "a" * 36 not in caplog.text
+    assert caplog.text.count(MASK) == 2
+
+
+def test_mask_logging_covers_every_handler(forget_secrets, capsys):
+    masking.remember_secret("plain-words-pass")
+    handler = logging.StreamHandler()
+    root = logging.getLogger()
+    root.addHandler(handler)
+    try:
+        masking.mask_logging()
+        logging.getLogger("some.library").warning("token plain-words-pass")
+    finally:
+        root.removeHandler(handler)
+    assert "plain-words-pass" not in capsys.readouterr().err

@@ -5,14 +5,20 @@ Three kinds of secret are replaced with MASK:
   - well-known token formats (AWS access keys, GitHub tokens, sk-... API keys)
   - string values assigned to names like password, secret, token, api_key
   - passwords inside URLs (scheme://user:password@host)
+  - the real secret values read from .env (src/config.py remembers them here)
+
+mask_logging() adds the same masking to every log line.
 
 Line breaks are kept, so line numbers in masked code still match the original file.
 This catches common cases; it cannot promise to find every secret.
 """
 
+import logging
 import re
 
 MASK = "[MASKED]"
+MIN_SECRET_LENGTH = 8  # shorter values would mask ordinary words
+KNOWN_SECRETS: set[str] = set()
 
 PRIVATE_KEY = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.DOTALL
@@ -36,7 +42,15 @@ def _mask_keeping_lines(match: re.Match) -> str:
     return MASK + "\n" * match.group(0).count("\n")
 
 
+def remember_secret(value: str) -> None:
+    """Mask this exact value from now on (a password or key read from .env)."""
+    if len(value) >= MIN_SECRET_LENGTH:
+        KNOWN_SECRETS.add(value)
+
+
 def mask_secrets(text: str) -> str:
+    for value in sorted(KNOWN_SECRETS, key=len, reverse=True):
+        text = text.replace(value, MASK)
     text = PRIVATE_KEY.sub(_mask_keeping_lines, text)
     text = TOKENS.sub(MASK, text)
     text = URL_PASSWORD.sub(lambda m: f"{m.group(1)}{MASK}{m.group(3)}", text)
@@ -55,3 +69,20 @@ def mask_all(data):
     if hasattr(data, "model_dump"):
         return mask_all(data.model_dump())
     return data
+
+
+class MaskingFilter(logging.Filter):
+    """Masks the finished text of each log line."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg = mask_secrets(record.getMessage())
+        record.args = None
+        return True
+
+
+def mask_logging() -> None:
+    """Mask every line written by the handlers of the root logger (call after setting
+    them up, for example after logging.basicConfig)."""
+    for handler in logging.getLogger().handlers:
+        if not any(isinstance(f, MaskingFilter) for f in handler.filters):
+            handler.addFilter(MaskingFilter())
