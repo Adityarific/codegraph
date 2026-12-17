@@ -59,7 +59,7 @@ its tests pass. Tasks marked *(needs dependency)* wait for approval of a new pac
 - [x] Mask secrets before text reaches the model or the logs; minimum-permission GitHub token (`python -m src.check_tokens`, 14/14)
 - [x] Prompt-injection test cases (orders hidden in an issue, a code comment, a CI log): docs/security.md
 - [x] Whole system starts with one `docker compose up` (app, Neo4j, Qdrant, Ollama) *(checked on the Mac with the Mac's Ollama; the bundled Ollama is checked on the server)*
-- [x] GitHub Actions workflow that runs the tests on every push *(written; runs once the project is on GitHub)*
+- [x] GitHub Actions workflow that runs the tests on every push *(first run passed: lint, 485 tests, image build)*
 - [ ] Live deployment with a public link *(needs decision: host with enough memory for the local model)*
 - [ ] README that lets someone run the project on a fresh machine
 

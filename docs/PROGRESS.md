@@ -408,7 +408,7 @@
 - README: quick start for a fresh machine
 
 **Next**
-- Decide the host for the live deployment, and put the project on GitHub (needed for CI and the deploy)
+- Project is public at github.com/Adityarific/codegraph; first CI run passed. Create the Oracle VM (docs/deploy.md step 1)
 - Deploy; follow the README on the fresh server (this also checks the bundled Ollama)
 
 **Blockers**
